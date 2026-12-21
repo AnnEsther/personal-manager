@@ -39,7 +39,7 @@ Your tasks and trackers go in `data\`, which also stays on this PC.
    ```powershell
    .\.venv\Scripts\python.exe agent.py publish
    ```
-4. In the repository, open Settings > Pages. Choose **Deploy from a branch**, then **main** and **/ (root)**.
+4. In the repository, open Settings > Pages. Choose **Deploy from a branch**, then **gh-pages** and **/ (root)**. The board has that branch to itself; the code is on main.
 
 **5. Turn on the schedule:** everyone at 8:00 AM, reply checks every 30 minutes, and reply reading, website and night email at 10:00 PM. This replaces the inbox digest's own schedule.
 ```powershell

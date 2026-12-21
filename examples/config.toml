@@ -1,0 +1,16 @@
+# General settings. Copy this file to the main folder as config.toml, edit it, then save. Your managers are in managers.toml.
+
+[model]
+name = "gpt-oss:20b"             # must be a model installed in Ollama
+url = "http://localhost:11434"   # must stay on this PC; anything else is refused
+timeout_seconds = 600            # per question
+
+[mail]
+reply_days = 7                   # replies to older task emails are ignored
+
+[site]
+repo = ""                        # the GitHub repository for your board, like "https://github.com/you/my-board.git"
+
+[inbox]
+enabled = true                   # the Inbox manager, who sorts your email. false leaves him out
+folder = "../email-agent"

@@ -1,0 +1,37 @@
+# Who you are, as far as your managers need to know. They read this to talk to you, read your replies and dress you.
+# Copy this file to the main folder as profile.toml and fill it in. Your copy stays on your PC: it is never put on
+# your board or sent anywhere except to the AI on your PC. Leave out anything you wouldn't want a manager to know.
+
+[me]
+name = "Alex"
+partner = "Sam"                  # what you call your partner in your replies. Leave blank if there's no one
+partner_name = "Samuel"
+home = ""                        # your town, used only to understand your replies; the weather uses `agent.py place`
+
+[pet]
+name = "Milo"                    # leave the whole section out if you have no pet
+kind = "dog, a young Labrador"
+born = ""
+nature = "friendly and food-motivated"
+goal = "a calm dog who can join walks and outings"
+
+[style]
+words = "relaxed, practical, a little classic"
+colours = ["navy", "grey", "white"]
+fabrics = "cotton, wool"
+
+# What you're working toward. Managers mention a goal only when a task really connects to it.
+[goals]
+list = [
+  "a job I enjoy",
+  "an emergency fund",
+  "a fit, healthy body",
+]
+
+[money]
+savings_goal = 10000            # the ring on the Money page; update your savings in a reply ("savings are at 2,400")
+
+[voice]
+# How every manager talks to you.
+rules = """Warm but never patronising. Honest rather than reassuring. No shame, guilt, threats or orders.
+State facts as facts and guesses as guesses. Explain the reason behind a suggestion. You decide; they advise."""

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+site-repo/
+
+# Your own settings: placeholder copies are in examples/
+/config.toml
+/profile.toml
+/managers.toml
+/trackers.toml
+
+# Your tasks, trackers, logs and emails stay on your PC
+data/*
+!data/README.md

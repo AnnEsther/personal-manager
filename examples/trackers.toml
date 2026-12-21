@@ -1,0 +1,199 @@
+# What the trackers follow. Copy this file to the main folder as trackers.toml and edit it. Nothing here needs a date; those come from your replies.
+
+[health]
+steps_goal = 8000         # for the ring on the board; change it to suit you
+weight_unit = "lb"        # lb or kg, for your weight and your lifts. You can report in either; it's converted.
+distance_unit = "mi"      # mi or km, for hikes
+workouts_goal = 4         # workouts a week, for the ring on the board
+
+[pets]
+name = "Milo"                # your pet's name, as you write it in replies
+
+[relationships]
+every_days = 14           # how often to be in touch with someone, unless you say otherwise ("talk to Mum every week")
+
+# How many days food usually keeps, used only when you don't give a date. These are rough guesses, so trust
+# the packet, your eyes and your nose first. Anything not listed counts as "other".
+[keeps]
+milk = 7
+yogurt = 14
+cheese = 21
+butter = 60
+egg = 28
+chicken = 2
+beef = 3
+fish = 2
+ham = 5
+tofu = 5
+bread = 6
+spinach = 5
+lettuce = 6
+salad = 4
+herb = 6
+berry = 4
+strawberry = 4
+banana = 5
+apple = 28
+orange = 21
+lemon = 21
+avocado = 4
+tomato = 7
+cucumber = 7
+pepper = 10
+broccoli = 6
+carrot = 28
+mushroom = 6
+onion = 30
+potato = 30
+garlic = 60
+leftover = 3
+rice = 365
+pasta = 365
+flour = 240
+other = 7
+
+# The house: 2 bedrooms, 2 bathrooms, 2 patios, kitchen and living room. every = days between rounds.
+# Don't change an id once you use it. Add or delete blocks to match your home.
+[[chore]]
+id = "trash"
+room = "Whole house"
+name = "Take out the trash"
+every = 3
+
+[[chore]]
+id = "recycling"
+room = "Whole house"
+name = "Take out the recycling"
+every = 7
+
+[[chore]]
+id = "laundry"
+room = "Whole house"
+name = "Do the laundry"
+every = 7
+
+[[chore]]
+id = "vacuum"
+room = "Whole house"
+name = "Vacuum the floors"
+every = 7
+
+[[chore]]
+id = "mop"
+room = "Whole house"
+name = "Mop the floors"
+every = 14
+
+[[chore]]
+id = "dust"
+room = "Whole house"
+name = "Dust"
+every = 14
+
+[[chore]]
+id = "dishes"
+room = "Kitchen"
+name = "Do the dishes"
+every = 1
+
+[[chore]]
+id = "counters"
+room = "Kitchen"
+name = "Wipe counters and stove"
+every = 2
+
+[[chore]]
+id = "fridge-clean"
+room = "Kitchen"
+name = "Clean out the fridge"
+every = 30
+
+[[chore]]
+id = "living-tidy"
+room = "Living room"
+name = "Tidy the living room"
+every = 3
+
+[[chore]]
+id = "bedroom1-sheets"
+room = "Bedroom 1"
+name = "Change the bedsheets"
+every = 7
+
+[[chore]]
+id = "bedroom1-tidy"
+room = "Bedroom 1"
+name = "Tidy the room"
+every = 5
+
+[[chore]]
+id = "bedroom2-sheets"
+room = "Bedroom 2"
+name = "Change the bedsheets"
+every = 14
+
+[[chore]]
+id = "bedroom2-tidy"
+room = "Bedroom 2"
+name = "Tidy the room"
+every = 7
+
+[[chore]]
+id = "bathroom1-toilet"
+room = "Bathroom 1"
+name = "Clean the toilet"
+every = 7
+
+[[chore]]
+id = "bathroom1-shower"
+room = "Bathroom 1"
+name = "Scrub shower and sink"
+every = 7
+
+[[chore]]
+id = "bathroom1-towels"
+room = "Bathroom 1"
+name = "Change the towels"
+every = 5
+
+[[chore]]
+id = "bathroom2-toilet"
+room = "Bathroom 2"
+name = "Clean the toilet"
+every = 7
+
+[[chore]]
+id = "bathroom2-shower"
+room = "Bathroom 2"
+name = "Scrub shower and sink"
+every = 10
+
+[[chore]]
+id = "bathroom2-towels"
+room = "Bathroom 2"
+name = "Change the towels"
+every = 7
+
+[[chore]]
+id = "patio1-sweep"
+room = "Patio 1"
+name = "Sweep the patio"
+every = 14
+
+[[chore]]
+id = "patio1-wipe"
+room = "Patio 1"
+name = "Wipe the furniture"
+every = 30
+
+[[chore]]
+id = "patio2-sweep"
+room = "Patio 2"
+name = "Sweep the patio"
+every = 14
+
+[[chore]]
+id = "patio2-wipe"
+room = "Patio 2"
+name = "Wipe the furniture"
+every = 30

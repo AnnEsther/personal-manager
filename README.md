@@ -1,0 +1,232 @@
+# Work manager
+
+The **Inbox manager** works here too. He's a separate program (`..\email-agent`) that sorts your unread email. The main manager decides when he and everyone else run, so only one of them uses the AI model at a time.
+
+A main manager with ten managers under him: Work, Health, Housekeeping, Kitchen, Pets, Relationships, Money, Personal growth, Errands and admin, and Outfit. Each keeps his own tasks, sends his own morning email and has his own page on your private task board. The AI model runs on this PC, and everything runs only in the morning and at night.
+
+- **Morning:** Inbox goes first and sends his digest. Then each manager with something for you sends his own email. The main manager's overview comes last, with the three tasks that matter most.
+- **During the day:** every 30 minutes the main manager checks for your replies (and the inbox's). When one has come in, a pop-up asks before the AI starts. Also reply to any one of them about everything at once. The main manager passes each part to the right person.
+- **Night:** tasks you approved from your inbox are added, every manager updates his own list, you get one kind wrap-up from the main manager, and the board is updated.
+
+## Set up
+Run these in PowerShell from this folder.
+
+**0. Your settings.** The four settings files are kept out of the repository, because they're about you. Placeholder copies are in `examples\`, and they're used until you make your own. Copy them to this folder, then fill them in:
+```powershell
+Copy-Item examples\*.toml . -Exclude (Get-ChildItem *.toml).Name
+```
+Your tasks and trackers go in `data\`, which also stays on this PC.
+
+**1. Save your login and website passphrase.** They're stored in Windows Credential Manager. Never paste them into a chat or file.
+```powershell
+.\.venv\Scripts\python.exe agent.py setup
+```
+
+**2. Add your current tasks.** Write them in your own words. You can also put them in your first reply.
+```powershell
+.\.venv\Scripts\python.exe agent.py add "Finish the sales report by Friday, urgent. Feed Milo every day. Call Mum on Sunday."
+```
+
+**3. Preview the morning emails.** This sends nothing. The styled versions are saved in `data\preview`.
+```powershell
+.\.venv\Scripts\python.exe agent.py morning --dry-run
+```
+
+**4. Set up the website.**
+1. Create a new, empty, **public** repository on GitHub, with no README.
+2. Put its address in `config.toml` under `[site]`.
+3. Publish the board:
+   ```powershell
+   .\.venv\Scripts\python.exe agent.py publish
+   ```
+4. In the repository, open Settings > Pages. Choose **Deploy from a branch**, then **main** and **/ (root)**.
+
+**5. Turn on the schedule:** everyone at 8:00 AM, reply checks every 30 minutes, and reply reading, website and night email at 10:00 PM. This replaces the inbox digest's own schedule.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install_tasks.ps1
+```
+Add `-Morning 07:30 -Evening 21:00` for other times, or `-Remove` to turn it off.
+
+## Your evening reply
+Reply to any of the day's emails in your own words, or press **Write my update** in one. For example:
+
+> Finished the report, slides half done. Walked Milo and did the laundry. We're out of rice. New: car needs an oil change by the 28th.
+
+- One reply covers all ten managers. Only the inbox digest needs its own reply, like "delete 1, 3", because it works with commands. Don't put task updates in that one.
+- To decide yourself who gets something, start a line with his name, like `Kitchen: we're out of rice`. Everything under it goes to him, until the next name.
+- Use a task's id, like W4, when two tasks have similar names.
+- For something regular, say how often: "water the plants every Sunday", "flea tablet every month". It comes back by itself each time you say it's done.
+- The night email lists what was recorded, and asks about anything unclear or anything the main manager couldn't place. To correct something, say so in your next reply.
+- A weekday name means the next one. "By Friday", written on a Friday, means a week later.
+- No reply means everything carries over.
+
+### When you reply during the day
+Every 30 minutes the main manager looks for new replies. Looking uses no AI. When he finds one, a pop-up appears on top of everything in the middle of your main screen, with a sound:
+
+- **Start now** reads it straight away. It uses the graphics card for about 10 to 15 minutes per reply, then updates the board.
+- **Snooze for** 15 minutes, 30 minutes, 1, 2 or 4 hours, if you need the graphics card yourself. He asks again when the time is up. Closing the pop-up with X snoozes for 15 minutes.
+- If you don't answer within a minute, he goes ahead.
+
+The night email at 10 PM still comes as usual and lists everything recorded that day. The 8 AM and 10 PM runs don't ask first. To see the pop-up without reading anything, run `.\.venv\Scripts\python.exe alert.py`.
+
+## Your managers
+They're listed in `managers.toml`: what each one covers, how he talks, and how many tasks he gives you a day. To add one, copy a block and change it. Keep each `key` and `prefix` as they are once he has tasks.
+
+### Inbox
+He isn't in `managers.toml`, because he sorts email rather than keeping tasks. His settings and guide are in `..\email-agent`.
+
+- His digest suggests tasks he finds in your email. Reply `add T1, T3` **to the digest** to approve them. The right manager gets each one at the next run, and it goes to Errands if it isn't clear whose it is.
+- An approved task can only ever be added as a new task. Whatever an email says, it can't finish or change the ones you have.
+- Delete email only by replying to his digest. The other managers can't read, delete or move your email.
+- If he can't run, the others still send, and the overview says your inbox wasn't checked.
+- To leave him out, set `enabled = false` under `[inbox]` in `config.toml`.
+
+### Their styles
+Every page and email shares one woodland palette (moss, forest, wine, plum, midnight, parchment and aged gold) and serif type. Each manager has his own scene from the same world:
+
+- Overview: a candlelit library window onto the forest.
+- Work: a dark-wood desk with a brass lamp.
+- Health: a mountain trail at dawn.
+- Housekeeping: a cottage hearth.
+- Kitchen: a rustic kitchen with drying herbs.
+- Pets: your dog on a mossy path with fireflies.
+- Relationships: a moonlit table for two.
+- Money: Lakshmi's lotus, coins and elephants on deep green.
+- Personal growth: you reading under an old tree, crowned with monarchs.
+- Errands: an apothecary cabinet with sealed letters.
+- Outfit: an open wardrobe.
+
+More about the look:
+- Colours, fonts and headlines are in `styles.py`, and every text colour is checked for a contrast of at least 4.5:1.
+- The drawings are in `art.py`. After changing one, run `.\.venv\Scripts\python.exe art.py` to redraw the email pictures.
+- A manager you add yourself has a plain design until you give him a style.
+
+### What they know about you
+`profile.toml` holds what every manager may know: your name, your partner, your pet, your style and colours, your goals, your savings goal, and how they should speak to you. It stays on this computer and never goes on the board. It holds no medical or body details. Edit it whenever something changes.
+
+## Trackers
+Seven managers also keep a tracker. You fill it in by mentioning things in your evening reply; there's nothing to open or tap. Try: "30 minutes of strength, squats at 95 lb. Slept 7 hours. Changed the sheets in bedroom 1. The spinach is going bad, need rice. Took Milo to the market, he was unsure but treats helped. Sam and I cooked dinner together. Read 40 pages of my book."
+
+| Manager | Tracks | How it's worked out |
+|---|---|---|
+| Health | Workouts (strength, jump rope, Surya Namaskar, yoga, walks and more), lifts, hikes, sleep, energy 1 to 5, steps, weight, calories in and out | Only numbers you wrote. Emails put strength and activity first, and show weight only if you gave it in the last week. He never comments on weight or calories |
+| Housekeeping | 24 jobs across 2 bedrooms, 2 bathrooms, 2 patios, kitchen and living room | A job is 100% when just done, 70% when it's due again, then falls to 0. Rooms and the house are averages of the jobs you've reported |
+| Kitchen | Food at home, use soon, past its date, shopping list, food thrown away | If you don't give a date, he guesses from how long that food usually keeps and says so. Check food yourself before eating it |
+| Pets | Your pet's walks, training skills, a training diary, and outings with how she coped (calm, unsure or stressed) and what helped | A day of practice adds 4% to a skill, 6% if it went well, 2% if it was hard. Or say a number: "recall is at 60%" |
+| Relationships | Moments with your partner, love level for each person, and a circle with you in the middle | Love level starts at 60%, gains 15% for each day in touch and slips a little every other day. In the circle, people move outwards each day until you talk again |
+| Personal growth | Books (pages, finished), time on knitting, watercolour, writing, singing and study, and your reflections | "Read 30 pages" counts toward the one book you're reading. Answers to the night's question are kept |
+| Money | Your total savings, and a ring toward your goal | Only a total you give, like "savings are at 12,400". Spending is never counted as savings |
+
+Name people the same way each time. Corrections work by reply too, such as "steps yesterday were 9,000", "I don't need rice any more" or "love level with Priya is 80". A walk, a finished job or a contact can't be removed by reply, so fix those in `data\managers`.
+
+Change rooms, jobs, how often they're due, food shelf life, the weight and distance units, or the workouts goal in `trackers.toml`. Your pet's name is in `profile.toml`. The savings goal is in `profile.toml`.
+
+## Outfit
+Every morning he picks an outfit from your clean clothes. His wardrobe starts empty and grows from your replies:
+
+> Did laundry, clean now: black skinny jeans, white silk blouse, grey wool sweater. Wore the red dress, my husband loves it on me. Date night on Saturday.
+
+He chooses in this order, and a lower step never overrules a higher one:
+1. **Useful:** clean, right for how warm it feels, dry in rain or snow, suited to the day, and no heels when the dog needs walking.
+2. **Fashion:** colours that go together, one pattern at most, pieces and colours you love, nothing you've just worn.
+3. **Sexy:** pieces you feel sexy in or your husband loves, then cuts like wrap, lace or heels.
+
+Fixed rules build the outfits. The AI only picks between the ones that pass and explains why, so he can't suggest something you don't own or that's in the wash.
+
+- **Plans:** he reads tasks due that day, like a party, date night, wedding or gym, and adds a second outfit. Or tell him: "office on Monday".
+- **After you wear something:** say "wore what you suggested", or name the pieces. Tops and dresses go to the wash after one wear. Jeans and sweaters last three.
+- **What suits you:** "I love emerald", "I don't like yellow", "the grey sweater is very warm", "the pencil skirt is uncomfortable, I don't like it". Pieces and colours you dislike are left out.
+- He also warns you when clean tops or bottoms run low, and points out clothes you haven't worn for a month.
+- He reads words, not photos.
+
+**Weather:** save your town once. Without it he still works, but ignores the weather.
+```powershell
+.\.venv\Scripts\python.exe agent.py place "Denver, Colorado"
+```
+The town's name is sent once to Open-Meteo to look it up, and then only a rough position (to about 10 km) for the daily forecast. Your clothes stay on this PC and in the locked part of your board.
+
+## The game
+Everything you report earns points (XP). Points are never taken away.
+
+| What you do | XP |
+|---|---|
+| Finish a task | 30 high, 20 medium, 10 low, 10 for a routine |
+| Finish it on time | +10 |
+| Move a task forward | 5 |
+| Clear a manager's whole list for the day | +15 |
+| Send an evening update | 10 |
+| Report something he tracks (steps, a walk, a call, laundry) | 5 each, up to 30 a day per manager |
+
+- **Levels:** you have one overall, and one with each manager, each with its own titles. Each level takes a bit more than the last.
+- **Streaks:** days in a row with some XP. One missed day in a week is forgiven.
+- **Badges:** 19 to earn. The board shows how close you are to each.
+- **Health** gives XP for reporting, never for a weight, calorie or lift number, so eating less or lifting more earns nothing extra.
+
+The rules are in `game.py`. The AI has no part in the points. Your steps goal is in `trackers.toml`.
+
+## Their moods
+Every manager is honest but never harsh. When something is stuck, he says so plainly, offers a reason only as a guess, and gives you a choice: make it smaller, move it, or let it go. At night the main manager is warm and asks one optional question to reflect on. Each manager's mood depends only on his own tasks, so Work can be proud while Housekeeping is stuck. His mood changes the headline, the coloured strip, what comes first, and the light in the picture (calm, golden or soft rain; never a storm):
+
+| Morning | When |
+|---|---|
+| Proud | Most of your recent list was finished, or nearly all of the last day's |
+| Steady | A fair amount moved |
+| Stuck | Little moved, or you sent no update |
+| Reset | Next to nothing moved. He suggests one small step |
+| Clean start | There's no history for the last few days |
+
+| Night | When |
+|---|---|
+| Glowing | You finished something today |
+| Gentle | You sent an update, but nothing was finished |
+| Quiet | You sent no update |
+
+**What they keep track of:** tasks that stay on your list with no progress, deadlines you push back more than once, overdue tasks, days without an update, regular tasks missed more than once, and easier tasks finished while a high-priority one waits. Tasks you're waiting on others for never count against you. These come from recorded facts, not AI guesses. They're stored with each manager's tasks for 60 days.
+
+The last day counts for more than half of the mood, and the four listed days before it make up the rest. The limits are at the top of `habits.py`, the stand-in lines are in `voice.py`, and the main manager's designs are in `layout.py`. To see every version with made-up tasks, run this and open `data\samples\emails.html`:
+```powershell
+.\.venv\Scripts\python.exe tests\preview_moods.py
+```
+
+## The board on your phone
+The board is updated after every run: the morning emails, each reply read during the day, tasks you add with `agent.py add`, and the night run. It's at https://annesther.github.io/personal-manager/ and stays locked until you type your passphrase.
+
+To put it on your home screen like an app:
+- **iPhone:** open it in Safari, tap Share, then **Add to Home Screen**.
+- **Android:** open it in Chrome, tap the menu, then **Add to Home screen** or **Install app**.
+
+It opens full screen with its own icon (a gold moon over pines). Without signal it shows the last board it loaded, still locked. Your passphrase is never stored. The icon is drawn in `art.py`, and the app files are in `pwa\`.
+
+## Where things are
+| What | Where |
+|---|---|
+| Each manager's tasks | `data\managers\work.json` and so on, with the last 30 versions of each in `data\managers\backups` |
+| The main manager's records | `data\office.json` |
+| The board on this PC, not locked | `data\dashboard.html` |
+| Log, without task text | `data\agent.log` |
+| Settings | `config.toml`, `managers.toml`, `trackers.toml` and `profile.toml` (yours stay on this PC; `examples\` has placeholder copies) |
+
+`agent.py show` lists your tasks in PowerShell. `agent.py morning --force` or `evening --force` sends those emails again.
+
+## Privacy
+- The public page is encrypted on this PC before it's uploaded. Anyone can download the locked file, so use a long passphrase.
+- Your GitHub username, and the times the page was updated, are public.
+- Each publish replaces everything in the website repository. Don't keep anything else there; the program refuses to publish over files it didn't put there.
+- The task managers can't delete or move your email. Only Inbox can, and only after you reply to his digest.
+- The weather request sends only your town's rough position to Open-Meteo, never your name, tasks or clothes.
+- The website never shows anything from your inbox, except tasks you approved, which become normal tasks.
+
+## If something goes wrong
+- **No email or update:** you must be signed in to Windows; a locked screen is fine. If the PC was off, the run happens after you sign in. Check `data\agent.log`.
+- **Website not updating:** run `agent.py publish` to see the problem. It can also open the GitHub sign-in window, which scheduled runs can't.
+- **Forgotten passphrase:** run `agent.py setup`, choose a new one, then `agent.py publish`.
+- **Restore an older list:** copy a file from `data\managers\backups` over that manager's file in `data\managers`.
+- **Stop using it:** run `install_tasks.ps1 -Remove`, then `agent.py forget`, and delete the GitHub repository. To keep only the inbox digest, then run `install_tasks.ps1` in `..\email-agent`.
+
+## Tests
+```powershell
+.\.venv\Scripts\python.exe tests\test_agent.py
+.\.venv\Scripts\python.exe tests\test_inbox.py
+```
+`tests\day_rehearsal.py` runs a whole day, Inbox included, with the real model and a pretend mailbox.
+`tests\team_check.py` tries mixed replies on the real model, and `tests\model_check.py` tries harder ones on a single manager. Each takes several minutes or more.

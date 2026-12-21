@@ -2,11 +2,81 @@
 
 The **Inbox manager** works here too. He's a separate program (`..\email-agent`) that sorts your unread email. The main manager decides when he and everyone else run, so only one of them uses the AI model at a time.
 
-A main manager with ten managers under him: Work, Health, Housekeeping, Kitchen, Pets, Relationships, Money, Personal growth, Errands and admin, and Outfit. Each keeps his own tasks, sends his own morning email and has his own page on your private task board. The AI model runs on this PC, and everything runs only in the morning and at night.
+A main manager with ten managers under him: Work, Health, Housekeeping, Kitchen, Pets, Relationships, Money, Personal growth, Errands and admin, and Outfit. Each keeps his own tasks, sends his own morning email and has his own page on your private task board. The AI model runs on this PC. The managers work at 8 AM, at 10 PM, and when a reply comes in during the day.
 
 - **Morning:** Inbox goes first and sends his digest. Then each manager with something for you sends his own email. The main manager's overview comes last, with the three tasks that matter most.
 - **During the day:** every 30 minutes the main manager checks for your replies (and the inbox's). When one has come in, a pop-up asks before the AI starts. Also reply to any one of them about everything at once. The main manager passes each part to the right person.
 - **Night:** tasks you approved from your inbox are added, every manager updates his own list, you get one kind wrap-up from the main manager, and the board is updated.
+
+## How it works
+
+### The pieces
+You reply by email. The main manager splits each reply between the ten managers. They share one AI model on this PC, keep everything in `data\`, and publish the locked board.
+
+```mermaid
+flowchart TB
+    you["You<br/><small>replies in plain words</small>"] --> gmail["Gmail<br/><small>emails both ways</small>"]
+    gmail --> main["Main manager<br/><small>splits replies, sums up</small>"]
+    main --> team
+    subgraph team["Ten managers, each with his own tasks, email and page"]
+        direction LR
+        work[Work] ~~~ health[Health] ~~~ house[Housekeeping] ~~~ kitchen[Kitchen] ~~~ pets[Pets]
+        rel[Relationships] ~~~ money[Money] ~~~ growth[Growth] ~~~ errands[Errands] ~~~ outfit[Outfit]
+    end
+    team --> ai["Local AI<br/><small>gpt-oss, on this PC</small>"]
+    team --> data["data folder<br/><small>tasks, trackers, XP</small>"]
+    team --> board["Board<br/><small>encrypted, on gh-pages</small>"]
+    classDef ai fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef mgr fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    class main,ai ai
+    class work,health,house,kitchen,pets,rel,money,growth,errands,outfit mgr
+```
+
+### A day
+Purple steps use the AI. The reply check uses none until a reply has come in, and then asks you first.
+
+```mermaid
+flowchart TB
+    subgraph m["8:00 morning"]
+        m1[Read late replies] --> m2[Inbox digest] --> m3["Plans and notes<br/><small>each manager, then the main one</small>"] --> m4[Emails and board]
+    end
+    subgraph d["Every 30 minutes"]
+        d1["Look for replies<br/><small>no AI, takes seconds</small>"] --> d2{"Pop-up with sound<br/><small>start, snooze, or wait 1 min</small>"}
+        d2 -->|start or no answer| d3["Read the reply<br/><small>10 to 15 minutes</small>"] --> d4[Board updated]
+        d2 -->|snooze| d5[Asks again later]
+    end
+    subgraph n["10:00 night"]
+        n1[Read replies] --> n2["Night email<br/><small>warm note, one question</small>"] --> n3[Plan tomorrow] --> n4[Board updated]
+    end
+    classDef ai fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef ask fill:#FAEEDA,stroke:#854F0B,color:#633806
+    class m1,m2,m3,d3,n1,n2,n3 ai
+    class d2 ask
+```
+
+### What happens to a reply
+The AI only proposes. Plain code checks each change against your own words before anything is saved, so the AI can't invent tasks, dates or numbers.
+
+```mermaid
+flowchart TB
+    r["Your reply<br/><small>one email, any topics</small>"] --> s["Main manager<br/><small>each part to the manager it's about</small>"]
+    s --> p["That manager's AI<br/><small>proposes changes, quoting you</small>"]
+    p --> c{"Code checks it<br/><small>your words, ids, dates, numbers</small>"}
+    c -->|matches| ok["Saved<br/><small>tasks, tracker, XP</small>"]
+    c -->|doesn't| no["Refused<br/><small>asked about in the night email</small>"]
+    classDef ai fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef check fill:#FAEEDA,stroke:#854F0B,color:#633806
+    classDef good fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    classDef bad fill:#FAECE7,stroke:#993C1D,color:#712B13
+    class s,p ai
+    class c check
+    class ok good
+    class no bad
+```
+
+**Who does what with a reply.** A manager only works on a reply when part of it is about him. It doesn't matter which email you replied to: that one is only a hint for sentences that could belong to anyone. Managers with nothing in the reply don't use the AI at all.
+
+**At night every manager takes part.** Each one's regular tasks roll forward to tomorrow, whether or not you wrote to him. A manager plans tomorrow with the AI only if he has tasks for tomorrow and no plan for them yet. Otherwise there's nothing to plan.
 
 ## Set up
 Run these in PowerShell from this folder.

@@ -137,6 +137,13 @@ Every 30 minutes the main manager looks for new replies. Looking uses no AI. Whe
 - **Snooze for** 15 minutes, 30 minutes, 1, 2 or 4 hours, if you need the graphics card yourself. He asks again when the time is up. Closing the pop-up with X snoozes for 15 minutes.
 - If you don't answer within a minute, he goes ahead.
 
+**Several replies at once.** One check collects every new reply, and one pop-up covers them all. They're read one after another, oldest first, so later news corrects earlier news. Each step is saved as it goes, so if the PC sleeps halfway, the next check carries on without doing anything twice. Allow 10 to 15 minutes per reply.
+
+**Read or unread doesn't matter.** The managers look for your replies in your Sent folder and remember each one once it's handled. They never mark emails read or move them, so open or archive the copy in your inbox as you like. Two things to keep in mind:
+
+- Don't delete a reply from Sent before it has been read. Afterwards is fine.
+- Reply within 7 days (`reply_days` in `config.toml`). Replies to older task emails are ignored, so the latest email is easiest. The reply code at the end of the subject (`wm…`, or `ref…` for the Inbox digest) is how a reply finds its email, so leave it there.
+
 The night email at 10 PM still comes as usual and lists everything recorded that day. The 8 AM and 10 PM runs don't ask first. To see the pop-up without reading anything, run `.\.venv\Scripts\python.exe alert.py`.
 
 ## Your managers

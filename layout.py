@@ -12,9 +12,14 @@ import tasks
 import trackers
 
 ASSETS = Path(__file__).resolve().parent / "assets"
-SUBJECT = "Today's tasks"          # email-agent uses these three wordings to leave these emails out of its digest
-NIGHT_SUBJECT = "Tonight's wrap-up"
-REPLY_SUBJECT = "Task update"
+# email-agent leaves out of its digest any subject with "manager ·" in it, so keep that wording.
+EMBLEMS = {"main": "🦉", "work": "💼", "health": "🏔️", "housekeeping": "🕯️", "kitchen": "🌿", "pets": "🐾",
+           "relationships": "🌹", "money": "🪷", "growth": "📖", "errands": "📜", "outfit": "🧥"}
+
+
+def subject_line(key, who, what):
+    """Every subject reads the same way: emblem, who it's from, then what's inside."""
+    return f"{EMBLEMS.get(key, '✦')} {who} manager · {what}"
 HOW_TO = ("Reply to any of today's emails before tonight's run, in your own words. Say what you finished, how far you "
           "got, what you're waiting on, and any new tasks with their dates. One reply can cover everything: each part "
           "goes to the right manager.")
@@ -186,7 +191,7 @@ class Page:
 
     def button(self, address, code, title, how, names):
         body = quote("\r\n\r\n".join(f"{n}:" for n in names) + "\r\n")
-        link = f"mailto:{quote(address)}?subject={quote(f'{REPLY_SUBJECT} {code}')}&body={body}"
+        link = f"mailto:{quote(address)}?subject={quote(subject_line('main', 'Main', f'My update · {code}'))}&body={body}"
         self.heading(title)
         self.text += [how, ""]
         self.inner.append(f'<div class="card"><div class="s" style="margin:0">{html.escape(how)}</div>'
@@ -278,7 +283,9 @@ def build_morning(manager, today, address, message_id, site_url, review, note, s
     chosen, others, blocked = manager.pick(today)
     look, strict = MOODS[review["mood"]], review["mood"] in ("stuck", "reset")
     look = look | (styles.for_email(manager.key, review["mood"]) or {})
-    subject = f"{SUBJECT}, {manager.name}, {nice_day(today)}: {look['tag']}"
+    n = len(chosen)
+    subject = subject_line(manager.key, manager.name,
+                           f"{n} task{'s' * (n != 1)} for {nice_day(today)}" if n else f"A quick check-in, {nice_day(today)}")
     summary = _summary(chosen, today) if chosen else "No tasks for today."
     if not chosen:
         note = "Nothing on your list from me today. Here's where things stand, and what I need from you."
@@ -354,7 +361,9 @@ def build_overview(team, today, address, message_id, site_url, review, note, inb
     page.button(address, reply_code(message_id), "Report back tonight", HOW_TO, [m.name for m in team.managers])
     page.lines("From your last update", team.office.state["recorded"])
     page.site(site_url)
-    return (f"{SUBJECT}, the big picture, {nice_day(today)}: {look['tag']}", *page.finish())
+    n = len(every)
+    return (subject_line("main", "Main", f"Your day at a glance, {nice_day(today)}" + (f" ({n} task{'s' * (n != 1)})" if n else "")),
+            *page.finish())
 
 
 def build_night(team, day, tomorrow, address, message_id, site_url, today, note):
@@ -379,4 +388,4 @@ def build_night(team, day, tomorrow, address, message_id, site_url, today, note)
                     "Send me a few words about today whenever you're ready, even tomorrow morning.", ["Today"])
     page.site(site_url)
     text, styled = page.finish()
-    return f"{NIGHT_SUBJECT}: {look['headline'].lower()}", text, styled
+    return subject_line("main", "Main", f"Good night, {look['headline'][0].lower()}{look['headline'][1:]}"), text, styled

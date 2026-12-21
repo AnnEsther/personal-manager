@@ -685,7 +685,7 @@ class WholeRun(unittest.TestCase):
         self.assertEqual(len(self.gmail.sent), 4)  # one night email for everything
         subject, text, _, _, sender = self.gmail.sent[3]
         self.assertEqual(sender, "Main manager")
-        self.assertIn("Tonight's wrap-up: well done today", subject)
+        self.assertEqual("🦉 Main manager · Good night, well done today", subject)
         for line in ("Work: Quarterly report", "Pets: Feed Milo"):
             self.assertIn(line, text)
         self.assertIn("Quarterly report", (self.root / "dashboard.html").read_text("utf-8"))
@@ -838,7 +838,8 @@ class WholeRun(unittest.TestCase):
         self.morning()
         self.evening()
         for subject, *_, message_id, _ in self.gmail.sent:
-            self.assertRegex(subject, r"^(Today's tasks, |Tonight's wrap-up: )")
+            self.assertRegex(subject, r"^\S+ [^·]+ manager · ")
+            self.assertNotIn("Inbox", subject)
             self.assertTrue(message_id.endswith("@work-manager.local>"))
 
 

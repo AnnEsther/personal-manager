@@ -34,7 +34,7 @@ class Inbox(unittest.TestCase):
         send = self.gmail.send_to_self
 
         def sending(subject, *args, **kw):
-            self.order.append("overview" if "big picture" in subject else "email")
+            self.order.append("overview" if "Your day at a glance" in subject else "email")
             return send(subject, *args, **kw)
 
         self.gmail.send_to_self = sending

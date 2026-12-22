@@ -2,7 +2,7 @@
 
 The **Inbox manager** works here too. He's a separate program (`..\email-agent`) that sorts your unread email. The main manager decides when he and everyone else run, so only one of them uses the AI model at a time.
 
-A main manager with ten managers under him: Work, Health, Housekeeping, Kitchen, Pets, Relationships, Money, Personal growth, Errands and admin, and Outfit. Each keeps his own tasks, sends his own morning email and has his own page on your private task board. The AI model runs on this PC. The managers work at 8 AM, at 10 PM, and when a reply comes in during the day.
+A main manager with eleven managers under him: Work, Health, Housekeeping, Kitchen, Pets, Relationships, Marriage, Money, Personal growth, Errands and admin, and Outfit. Each keeps his own tasks, sends his own morning email and has his own page on your private task board. The AI model runs on this PC. The managers work at 8 AM, at 10 PM, and when a reply comes in during the day.
 
 - **Morning:** Inbox goes first and sends his digest. Then each manager with something for you sends his own email. The main manager's overview comes last, with the three tasks that matter most.
 - **During the day:** every 30 minutes the main manager checks for your replies (and the inbox's). When one has come in, a pop-up asks before the AI starts. Also reply to any one of them about everything at once. The main manager passes each part to the right person.
@@ -11,17 +11,18 @@ A main manager with ten managers under him: Work, Health, Housekeeping, Kitchen,
 ## How it works
 
 ### The pieces
-You reply by email. The main manager splits each reply between the ten managers. They share one AI model on this PC, keep everything in `data\`, and publish the locked board.
+You reply by email. The main manager splits each reply between the eleven managers. They share one AI model on this PC, keep everything in `data\`, and publish the locked board.
 
 ```mermaid
 flowchart TB
     you["You<br/><small>replies in plain words</small>"] --> gmail["Gmail<br/><small>emails both ways</small>"]
     gmail --> main["Main manager<br/><small>splits replies, sums up</small>"]
     main --> team
-    subgraph team["Ten managers, each with his own tasks, email and page"]
+    subgraph team["Eleven managers, each with his own tasks, email and page"]
         direction LR
         work[Work] ~~~ health[Health] ~~~ house[Housekeeping] ~~~ kitchen[Kitchen] ~~~ pets[Pets]
-        rel[Relationships] ~~~ money[Money] ~~~ growth[Growth] ~~~ errands[Errands] ~~~ outfit[Outfit]
+        rel[Relationships] ~~~ marriage[Marriage] ~~~ money[Money] ~~~ growth[Growth]
+        errands[Errands] ~~~ outfit[Outfit]
     end
     team --> ai["Local AI<br/><small>gpt-oss, on this PC</small>"]
     team --> data["data folder<br/><small>tasks, trackers, XP</small>"]
@@ -29,7 +30,7 @@ flowchart TB
     classDef ai fill:#EEEDFE,stroke:#534AB7,color:#3C3489
     classDef mgr fill:#E1F5EE,stroke:#0F6E56,color:#085041
     class main,ai ai
-    class work,health,house,kitchen,pets,rel,money,growth,errands,outfit mgr
+    class work,health,house,kitchen,pets,rel,marriage,money,growth,errands,outfit mgr
 ```
 
 ### A day
@@ -122,7 +123,7 @@ Reply to any of the day's emails in your own words, or press **Write my update**
 
 > Finished the report, slides half done. Walked Milo and did the laundry. We're out of rice. New: car needs an oil change by the 28th.
 
-- One reply covers all ten managers. Only the inbox digest needs its own reply, like "delete 1, 3", because it works with commands. Don't put task updates in that one.
+- One reply covers all eleven managers. Only the inbox digest needs its own reply, like "delete 1, 3", because it works with commands. Don't put task updates in that one.
 - To decide yourself who gets something, start a line with his name, like `Kitchen: we're out of rice`. Everything under it goes to him, until the next name.
 - Use a task's id, like W4, when two tasks have similar names.
 - For something regular, say how often: "water the plants every Sunday", "flea tablet every month". It comes back by itself each time you say it's done.
@@ -131,7 +132,7 @@ Reply to any of the day's emails in your own words, or press **Write my update**
 - No reply means everything carries over.
 
 ### When you reply during the day
-Every 30 minutes the main manager looks for new replies. Looking uses no AI. When he finds one, a pop-up appears on top of everything in the middle of your main screen, with a sound:
+Every 30 minutes from 8:15 AM to 10 PM the main manager looks for new replies, waking the PC if it's asleep. Overnight, the 10 PM and 8 AM runs read them. Looking uses no AI. When he finds one, a pop-up appears on top of everything in the middle of your main screen, with a sound:
 
 - **Start now** reads it straight away. It uses the graphics card for about 10 to 15 minutes per reply, then updates the board.
 - **Snooze for** 15 minutes, 30 minutes, 1, 2 or 4 hours, if you need the graphics card yourself. He asks again when the time is up. Closing the pop-up with X snoozes for 15 minutes.
@@ -168,6 +169,7 @@ Every page and email shares one woodland palette (moss, forest, wine, plum, midn
 - Kitchen: a rustic kitchen with drying herbs.
 - Pets: your dog on a mossy path with fireflies.
 - Relationships: a moonlit table for two.
+- Marriage: two gold rings on an open book, by candlelight, with lavender.
 - Money: Lakshmi's lotus, coins and elephants on deep green.
 - Personal growth: you reading under an old tree, crowned with monarchs.
 - Errands: an apothecary cabinet with sealed letters.
@@ -190,7 +192,8 @@ Seven managers also keep a tracker. You fill it in by mentioning things in your 
 | Housekeeping | 24 jobs across 2 bedrooms, 2 bathrooms, 2 patios, kitchen and living room | A job is 100% when just done, 70% when it's due again, then falls to 0. Rooms and the house are averages of the jobs you've reported |
 | Kitchen | Food at home, use soon, past its date, shopping list, food thrown away | If you don't give a date, he guesses from how long that food usually keeps and says so. Check food yourself before eating it |
 | Pets | Your pet's walks, training skills, a training diary, and outings with how she coped (calm, unsure or stressed) and what helped | A day of practice adds 4% to a skill, 6% if it went well, 2% if it was hard. Or say a number: "recall is at 60%" |
-| Relationships | Moments with your partner, love level for each person, and a circle with you in the middle | Love level starts at 60%, gains 15% for each day in touch and slips a little every other day. In the circle, people move outwards each day until you talk again |
+| Relationships | Love level for each person, and a circle with you in the middle | Love level starts at 60%, gains 15% for each day in touch and slips a little every other day. In the circle, people move outwards each day until you talk again |
+| Marriage | What you did for your partner and your marriage (kind words, help, gifts, affection, plans and surprises), time together, and real talks | Care level starts at 50%, gains 12% on each day you did something for your marriage and slips 4% on each day you didn't. It only counts what you report doing. It doesn't measure how good a wife you are, or how either of you feels. He writes to you when 3 days have passed with nothing reported |
 | Personal growth | Books (pages, finished), time on knitting, watercolour, writing, singing and study, and your reflections | "Read 30 pages" counts toward the one book you're reading. Answers to the night's question are kept |
 | Money | Your total savings, and a ring toward your goal | Only a total you give, like "savings are at 12,400". Spending is never counted as savings |
 
@@ -292,6 +295,9 @@ It opens full screen with its own icon (a gold moon over pines). Without signal 
 - The task managers can't delete or move your email. Only Inbox can, and only after you reply to his digest.
 - The weather request sends only your town's rough position to Open-Meteo, never your name, tasks or clothes.
 - The website never shows anything from your inbox, except tasks you approved, which become normal tasks.
+
+## Notes in your chat
+Each morning and night run posts a short note to a Mattermost (or Slack) channel when it starts, when it finishes and if it fails. The reply check posts when it reads your replies or you snooze it, but not on the checks that find nothing. The notes only say what ran and when, never your tasks. Put the channel's incoming webhook in `config.toml` under `[notify]`, and keep it private, because anyone who has it can post to that channel. Set `webhook = ""` to turn the notes off.
 
 ## If something goes wrong
 - **No email or update:** you must be signed in to Windows; a locked screen is fine. If the PC was off, the run happens after you sign in. Check `data\agent.log`.

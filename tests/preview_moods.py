@@ -38,6 +38,8 @@ LISTS = {
              {"P2": ("Milo's last tablet is used up.", "Check the size on the old box.")}),
     "relationships": ([task(1, "Buy a birthday present for Leo", id="R1", due="2026-12-23", priority="high"), repeating("R", 2, "Call Mum", "weekly", "2026-12-18")], "Write to Priya",
                       {"R1": ("Leo mentioned wanting a board game.", "Pick two games to choose between.")}),
+    "marriage": ([task(1, "Book a table for date night", id="MA1", due="2026-12-19", priority="high"), repeating("MA", 2, "Ask Sam how his week really went", "weekly", "2026-12-18")],
+                 "Plan the anniversary trip", {"MA1": ("Your last date night was three weeks ago.", "Pick two places he'd like and check Friday.")}),
     "money": ([task(1, "Pay the electricity bill", id="M1", due="2026-12-18", priority="high"), task(2, "Cancel the old streaming plan", id="M2", due="2026-12-20")], "File the tax receipts",
               {"M1": ("The bill arrived last week.", "Open the bill and check the amount."), "M2": ("You no longer use it.", "Sign in and find the plan page.")}),
     "growth": ([repeating("G", 1, "Read 20 pages", "daily", "2026-12-18"), task(2, "Finish lesson 4 of the drawing course", id="G2", status="in progress", progress=40)], "Write in the journal",
@@ -106,8 +108,12 @@ def track(team):
                                                (8, "a pet store", "stressed", "leaving early"), (12, "a quiet cafe patio", "calm", "a mat to settle on"), (19, "the lake trail", "unsure", ""), (26, "Marymoor park", "calm", "her ball"))]}
     people = (("Mum", "mother", 7, [1, 8, 15]), ("Priya", "friend", 14, [4, 20]), ("Leo", "brother", 14, [11, 30]), ("Dana", "friend", 30, [24]), ("Aunt Rosa", "aunt", 30, [47]), ("Sam", "old roommate", 30, [96]), ("Grandpa", "grandfather", 7, [0, 6, 13]))
     team["relationships"].state["track"] = {"people": {n: {"relation": r, "every": e, "log": [{"date": ago(d), "how": "call"} for d in sorted(days, reverse=True)],
-                                                           "set": {"level": 70, "date": ago(max(days))}} for n, r, e, days in people},
-                                            "moments": [{"date": ago(n), "what": w} for n, w in ((2, "cooked dosa together"), (6, "a hike at Rattlesnake Ledge"), (13, "game night"), (21, "a film and pizza"), (40, "a trip to the coast"), (55, "a walk with Milo by the lake"), (70, "a pottery class"))]}
+                                                           "set": {"level": 70, "date": ago(max(days))}} for n, r, e, days in people}}
+    team["marriage"].state["track"] = {"log": [{"date": ago(n), "kind": k, "way": w, "what": x} for n, k, w, x in sorted((
+        (4, "together", "together", "cooked dosa together"), (5, "care", "words", "left him a love note"), (6, "together", "together", "a hike at Rattlesnake Ledge"),
+        (8, "talk", "talk", "talked about next year's plans"), (9, "care", "help", "picked up his dry cleaning"), (13, "together", "together", "game night"),
+        (15, "care", "gift", "bought him the book he wanted"), (17, "care", "affection", "long hug after his hard day"), (21, "together", "together", "a film and pizza"),
+        (24, "care", "plan", "planned a surprise dinner"), (40, "together", "together", "a trip to the coast")), reverse=True)]}
     team["growth"].state["track"] = {"books": {"Piranesi": {"started": ago(40), "finished": ago(22), "log": [{"date": ago(n), "pages": 30, "minutes": 0} for n in range(40, 22, -3)]},
                                                "The Name of the Wind": {"started": ago(20), "finished": "", "log": [{"date": ago(n), "pages": 25, "minutes": 0} for n in range(20, 0, -2)]},
                                                "Deep Learning (Goodfellow)": {"started": ago(30), "finished": "", "log": [{"date": ago(n), "pages": 0, "minutes": 45} for n in range(30, 0, -6)]},

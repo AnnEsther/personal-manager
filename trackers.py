@@ -1,4 +1,4 @@
-"""The trackers for Health, Housekeeping, Kitchen, Pets and Relationships. The wardrobe is in outfit.py.
+"""The trackers for Health, Housekeeping, Kitchen, Pets, Relationships, Marriage, Growth and Money. The wardrobe is in outfit.py.
 
 Each one has three parts: what the model may propose from a reply (`rows`), the checks that decide what is
 saved (`apply`), and what is shown (`lines` in emails, `blocks` on the board). All scores follow fixed rules
@@ -14,12 +14,15 @@ import outfit
 from tasks import _line, _said, parse_day
 
 SETTINGS = tomllib.loads(me.local("trackers.toml").read_text(encoding="utf-8"))
-KEYS = ("health", "housekeeping", "kitchen", "pets", "relationships", "growth", "money", outfit.KEY)
+KEYS = ("health", "housekeeping", "kitchen", "pets", "relationships", "marriage", "growth", "money", outfit.KEY)
 PARTNER = me.P["me"]["partner"]
 CRAFTS = {"knitting": r"knit\w*", "crochet": r"crochet\w*", "watercolour": r"water.?colou?r\w*|paint\w*|sketch\w*|draw\w*|illustrat\w*",
           "writing": r"writ\w*|wrote|poem\w*|poetry|journal\w*|stor(?:y|ies)", "singing": r"sing\w*|sang|song\w*|vocal\w*|music",
           "study": r"stud\w*|learn\w*|course\w*|lecture\w*|paper\w*|research\w*|cod\w*|AI|machine learning|tutorial\w*", "other": r"\w+"}
 KEEP = 400  # days of history
+# Ways of caring for a marriage. Care counts what she did, never how either of them felt about it.
+CARE = {"words": "Kind words", "help": "Helping him", "gift": "Gifts", "affection": "Affection", "plan": "Plans and surprises", "other": "Other care",
+        "together": "Time together", "talk": "Real talks"}
 CHORES = {c["id"]: c for c in SETTINGS["chore"]}
 PET = me.P["pet"].get("name") or SETTINGS["pets"]["name"]
 MEASURES = {"weight": ("Weight", 50, 1500), "steps": ("Steps", 0, 150_000),
@@ -39,8 +42,9 @@ ROWS = {
     "kitchen": {"action": _pick("have", "out", "need", "bad", "gone", "skip"), "item": _T, "amount": _T, "use_by": _T},
     "pets": {"kind": _pick("walk", "training", "outing"), "minutes": _N, "skill": _T, "result": _pick("", "good", "okay", "hard"), "percent": _N, "note": _T,
              "place": _T, "mood": _pick("", "calm", "unsure", "stressed")},
-    "relationships": {"action": _pick("contact", "add", "level", "moment"), "person": _T, "how": _pick("", "message", "call", "met"),
+    "relationships": {"action": _pick("contact", "add", "level"), "person": _T, "how": _pick("", "message", "call", "met"),
                       "relation": _T, "every_days": _N, "level": _N, "what": _T},
+    "marriage": {"kind": _pick("care", "together", "talk"), "way": _pick("", "words", "help", "gift", "affection", "plan"), "what": _T},
     "growth": {"kind": _pick("read", "practice", "reflection"), "title": _T, "status": _pick("", "reading", "finished"), "pages": _N, "minutes": _N, "craft": _pick("", *CRAFTS)},
     "money": {"kind": _pick("savings"), "amount": _N},
     outfit.KEY: {name: _T if kind is str else _N if kind is int else _pick(*kind) for name, kind in outfit.FIELDS.items()},
@@ -68,7 +72,11 @@ GUIDE = {
 - person: the name they use. One row per person. Only people in their private life.
 - how: message, call or met. relation: like "sister" or "friend", only if they say it. every_days: only if they say how often, "every week" is 7, otherwise 0. level: only for the action level, otherwise -1.
 - Planning to call someone is not contact.
-- action "moment": something they did together with their husband, {partner}, like a hike, cooking, a game night, a film or a trip. person: "{partner}". what: the thing in a few of their words. Don't use "contact" for him.""".replace("{partner}", PARTNER),
+- Their husband, {partner}, isn't tracked here. The marriage manager keeps everything about him.""".replace("{partner}", PARTNER),
+    "marriage": f"""- Their husband is {PARTNER}. Only things they did, never how he reacted or how either of them feels.
+- kind: care (something they did for him or for the marriage), together (something they did together, like a hike, cooking, a game night, a film, a date or a trip), talk (a real conversation about the two of them: a check-in, plans for their life, or working through a disagreement).
+- way: for care only. words (thanks, praise, a love note, saying sorry), help (doing something for him or taking a load off him), gift, affection (a hug, cuddles, holding hands), plan (planning a date, a trip or a surprise). Otherwise "".
+- what: the thing in a few of their words, copied exactly. One row per thing.""",
     "growth": """- kind: read (they read a book), practice (time on a craft or study: knitting, crochet, watercolour or drawing, writing, singing, or study such as AI or a course), reflection (a thought about their life, or an answer to the night's question).
 - title: for read, the book's title as they write it. "" otherwise. status: for read: "finished" only if they finished it, else "reading".
 - pages, minutes: only if they say. Otherwise 0. craft: for practice only.
@@ -111,7 +119,7 @@ def prompt(key, state):
 def known_words(key, state):
     """Names that help the main manager see whose news it is."""
     track = state["track"]
-    return list({"pets": {PET: 0, **track.get("skills", {})}, "relationships": {PARTNER: 0, **track.get("people", {})}, "growth": track.get("books", {}),
+    return list({"pets": {PET: 0, **track.get("skills", {})}, "relationships": track.get("people", {}), "marriage": {PARTNER: 0}, "growth": track.get("books", {}),
                  outfit.KEY: list(track.get("clothes", {}))[:25]}.get(key, {}))
 
 
@@ -168,7 +176,7 @@ def not_done(quote, reply):
 
 def claims_done(key, row):
     """Rows that say something really happened, as opposed to a wish, a setting or an item to buy."""
-    return key in ("housekeeping", "pets") or key == "relationships" and row.get("action") == "contact" \
+    return key in ("housekeeping", "pets", "marriage") or key == "relationships" and row.get("action") == "contact" \
         or key in ("kitchen", outfit.KEY) and row.get("action") in ("have", "gone", "wore")
 
 
@@ -249,6 +257,7 @@ def _exercise(track, row, on, quote, kind):
             raise Refused("I couldn't find that number in your words")
         unit = SETTINGS["health"]["weight_unit"]
         weight = _number(_weight_in(row, unit, row["amount"]), 1, 1500)
+        name = re.sub(r"(?<=ss|sh|ch|.x)es$|(?<![su])s$", "", name)  # "squats" and "squat" are one lift, "presses" is "press"
         track.setdefault("lifts", {}).setdefault(name, []).append({"date": date, "weight": weight, "sets": _given(row, "sets", quote, 1, 50)})
         return f"Lift: {name}, {weight:,} {unit}"
     if not re.search(r"\b(?:hik\w*|trail\w*|summit\w*|climb\w*|trek\w*)\b", words):
@@ -390,12 +399,6 @@ def _pets(track, row, on, quote, when):
 
 def _relationships(track, row, on, quote, when):
     said, action = _line(row.get("person"), 40), row.get("action")
-    if action == "moment":
-        what = _line(row.get("what"), 60)
-        if not what or not _said(what, quote):
-            raise Refused("I couldn't tell what you did together")
-        track["moments"] = (track.get("moments", []) + [{"date": on.isoformat(), "what": what}])[-500:]
-        return f"A moment with {PARTNER}: {what}"
     if not said or not _said(said, quote):
         raise Refused("I couldn't tell who you meant")
     people = track.setdefault("people", {})
@@ -419,6 +422,25 @@ def _relationships(track, row, on, quote, when):
             person["log"] = sorted(person["log"] + [{"date": on.isoformat(), "how": how}], key=lambda c: c["date"])[-400:]
         return f"In touch with {name}" + (" (new in your circle)" if new else "")
     return f"{name}: in your circle, every {person['every']} days"
+
+
+def _marriage(track, row, on, quote, when):
+    kind, what = row.get("kind"), _line(row.get("what"), 80)
+    if kind not in ("care", "together", "talk"):
+        raise Refused("unknown kind of news")
+    if what and not _said(what, quote):
+        # The model put it in his own words. Keep yours instead, but only if his main words are really in your sentence.
+        said = re.findall(r"\w+", quote.lower())
+        small = {"with", "that", "this", "from", "them", "they", "their", "have", "about", "into", "some", "just", "together", "for", "him", "his"}
+        main = [w for w in re.findall(r"\w+", what.lower()) if len(w) > 3 and w not in small]
+        what = _line(quote, 80).rstrip(" .!") if main and all(any(x.startswith(w[:4]) for x in said) for w in main) else ""
+    if len(what) < 3:
+        raise Refused(f"I couldn't tell what you did for you and {PARTNER}")
+    way = (row.get("way") if row.get("way") in CARE else "other") if kind == "care" else kind
+    entry = {"date": on.isoformat(), "kind": kind, "way": way, "what": what}
+    if entry not in track.get("log", []):
+        track["log"] = sorted(track.get("log", []) + [entry], key=lambda x: x["date"])[-1500:]
+    return {"care": f"For {PARTNER}: {what}", "together": f"Together: {what}", "talk": f"A real talk: {what}"}[kind]
 
 
 def _growth(track, row, on, quote, when):
@@ -464,7 +486,7 @@ def _money(track, row, on, quote, when):
     return f"Savings: ${amount:,}"
 
 
-APPLY = {"health": _health, "housekeeping": _housekeeping, "kitchen": _kitchen, "pets": _pets, "relationships": _relationships, "growth": _growth, "money": _money}
+APPLY = {"health": _health, "housekeeping": _housekeeping, "kitchen": _kitchen, "pets": _pets, "relationships": _relationships, "marriage": _marriage, "growth": _growth, "money": _money}
 
 
 # --- working things out ---
@@ -518,6 +540,29 @@ def love(person, today):
     return round(level)
 
 
+def care(track, today):
+    """The care level: up 12 for each day she did something for the marriage, down 4 for each day without.
+    It measures what she reported doing, nothing else."""
+    days = {x["date"] for x in track.get("log", [])}
+    if not days:
+        return None
+    level, day = 50.0, parse_day(min(days)) - timedelta(days=1)
+    while day < today:
+        day += timedelta(days=1)
+        level = min(100, level + 12) if day.isoformat() in days else max(0, level - 4)
+    return round(level)
+
+
+def _care_trail(track, today):
+    return [care(track, today - timedelta(days=n)) for n in range(29, -1, -1)]
+
+
+def quiet_days(track, today):
+    """Days since she last reported anything for the marriage, or None."""
+    log = track.get("log", [])
+    return (today - parse_day(log[-1]["date"])).days if log else None
+
+
 def last_contact(person):
     return parse_day(person["log"][-1]["date"]) if person["log"] else None
 
@@ -540,7 +585,8 @@ START = {
     "housekeeping": "which jobs you've done around the house, and when, like \"changed the sheets in bedroom 1 on Sunday\"",
     "kitchen": "what's in the fridge, what's going bad, and what you need to buy",
     "pets": f"{PET}'s walks and what you practised with her",
-    "relationships": f"who you've talked to, how often you'd like to talk to each person, and what you and {PARTNER} did together",
+    "relationships": "who you've talked to, and how often you'd like to talk to each person",
+    "marriage": f"what you did for {PARTNER} and for your marriage, what you did together, and your real talks",
     "growth": "what you're reading, time on your crafts and studies, and any thoughts on tonight's question",
     "money": "your total savings now and then, like \"savings are at 12,400\"",
     outfit.KEY: outfit.START,
@@ -550,7 +596,8 @@ FORM = {
     "housekeeping": ["Cleaned", "Trash and laundry"],
     "kitchen": ["Bought", "Going bad", "Used up", "Need to buy"],
     "pets": ["Walks", "Training", "Outings"],
-    "relationships": ["Talked to", "Together with " + PARTNER],
+    "relationships": ["Talked to"],
+    "marriage": [f"For {PARTNER}", "Together", "We talked about"],
     "growth": ["Reading", "Crafts and study", "Tonight's question"],
     "money": ["Savings"],
     outfit.KEY: outfit.FORM,
@@ -619,9 +666,15 @@ def lines(key, state, today):
         return [("Reading now", reading[:3]), ("Your crafts this week", [f"{c.capitalize()}" + (f": {m} min" if m else "") for c, m in crafts.items()])]
     if key == "money":
         return [("Savings", _savings_line(track))]
-    moments = [m for m in track.get("moments", []) if (today - parse_day(m["date"])).days < 30]
-    together = [f"{len(moments)} in the last 30 days, most recently: {moments[-1]['what']}"] if moments else []
-    return [("Drifting away", [f"{name}: {days} days since you talked" for days, name in drifting(track, today)[:5]]), (f"You and {PARTNER}", together)]
+    if key == "marriage":
+        log, week = track.get("log", []), {x["date"] for x in track.get("log", []) if 1 <= (today - parse_day(x["date"])).days <= 7}
+        last = lambda kind: next((x for x in reversed(log) if x["kind"] == kind), None)
+        found = [f"Care level: {care(track, today)}%", f"You did something for your marriage on {len(week)} of the last 7 days"]
+        for kind, label in (("together", "Last time together"), ("talk", "Last real talk")):
+            if (x := last(kind)):
+                found.append(f"{label}: {x['what']} ({ago(parse_day(x['date']), today)})")
+        return [(f"You and {PARTNER}", found)]
+    return [("Drifting away", [f"{name}: {days} days since you talked" for days, name in drifting(track, today)[:5]])]
 
 
 def _outing_line(track, today):
@@ -652,7 +705,7 @@ def needs_you(key, state, today):
     track = state["track"]
     return bool({"health": lambda: True, "pets": lambda: True, "housekeeping": lambda: due_chores(track, today),
                  "kitchen": lambda: food(track, today)[0] + food(track, today)[1] + track.get("list", []),
-                 "relationships": lambda: drifting(track, today), "growth": lambda: [b for b in track.get("books", {}).values() if not b["finished"]],
+                 "relationships": lambda: drifting(track, today), "marriage": lambda: (quiet_days(track, today) or 0) >= 3, "growth": lambda: [b for b in track.get("books", {}).values() if not b["finished"]],
                  "money": lambda: False, outfit.KEY: lambda: any(x for _, x in outfit.lines(state, today))}[key]())
 
 
@@ -806,19 +859,36 @@ def _people_blocks(track, today):
     late = {name for _, name in drifting(track, today)}
     people = [{"name": n, "relation": p["relation"], "every": p["every"], "love": love(p, today), "late": n in late,
                "last": last_contact(p).isoformat() if p["log"] else ""} for n, p in track.get("people", {}).items()]
-    moments = track.get("moments", [])
-    months = [(today.replace(day=1) - timedelta(days=31 * n)).replace(day=1) for n in range(5, -1, -1)]
-    together = [{"type": "stats", "title": f"You and {PARTNER}", "items": [[str(sum((today - parse_day(m["date"])).days < 30 for m in moments)), "moments in 30 days"], [str(len(moments)), "moments in all"]]},
-                {"type": "bars", "title": "Moments together each month", "unit": " moments", "days": [f"{m:%b %Y}" for m in months],
-                 "series": [{"name": "Moments", "values": [sum(m["date"][:7] == d.isoformat()[:7] for m in moments) for d in months]}]},
-                {"type": "diary", "title": "Remember these", "days": [[_label(parse_day(m["date"])), [m["what"].capitalize()]] for m in sorted(moments, key=lambda m: m["date"], reverse=True)[:10]]}] if moments else []
     if not people:
-        return together
-    return together + [{"type": "orbit", "title": "Your circle", "people": people},
+        return []
+    return [{"type": "orbit", "title": "Your circle", "people": people},
             {"type": "meters", "title": "Love level", "hearts": True, "note": "Goes up 15% for each day you're in touch and slips a little every day you're not. It only measures keeping in touch, not how anyone feels.",
              "items": [{"name": p["name"] + (f", {p['relation']}" if p["relation"] else ""), "value": p["love"], "late": p["late"], "trail": _love_trail(track["people"][p["name"]], today),
                         "note": (f"last talked {_label(parse_day(p['last']))}, " if p["last"] else "no contact reported yet, ") + f"every {p['every']} days"}
                        for p in sorted(people, key=lambda p: -p["love"])]}]
+
+
+def _marriage_blocks(track, today):
+    log = track.get("log", [])
+    if not log:
+        return []
+    within = lambda n: [x for x in log if 0 <= (today - parse_day(x["date"])).days < n]
+    together = [x for x in log if x["kind"] == "together"]
+    since = (today - parse_day(together[-1]["date"])).days if together else None
+    stats = [[str(len({x["date"] for x in within(7)})), "days of care in 7"], [str(sum(x["kind"] == "together" for x in within(30))), "times together in 30 days"],
+             [str(sum(x["kind"] == "talk" for x in within(30))), "real talks in 30 days"]] + ([[ago(parse_day(together[-1]["date"]), today), "last time together"]] if together else [])
+    level = care(track, today)
+    weeks = [today - timedelta(days=7 * n + 6) for n in range(7, -1, -1)]
+    month = within(30)
+    return [{"type": "stats", "items": stats},
+            {"type": "meters", "title": f"Care for your marriage", "hearts": True,
+             "note": "Goes up 12% on each day you did something for your marriage and slips 4% on each day you didn't. It counts what you reported doing. It doesn't measure how good a wife you are, or how either of you feels.",
+             "items": [{"name": f"You and {PARTNER}", "value": level, "late": (quiet_days(track, today) or 0) >= 4, "trail": [x for x in _care_trail(track, today) if x is not None],
+                        "note": f"last: {log[-1]['what']}, {_label(parse_day(log[-1]['date']))}"}]},
+            {"type": "split", "title": "Kinds of care, last 30 days", "rows": [["", [[CARE[w], n] for w in CARE if (n := sum(x["way"] == w for x in month))]]]} if month else None,
+            {"type": "bars", "title": "Days you showed care, each week", "unit": " days", "days": [f"Week of {_label(w)}" for w in weeks],
+             "series": [{"name": "Days", "values": [len({x["date"] for x in log if w <= parse_day(x["date"]) < w + timedelta(days=7)}) for w in weeks]}]},
+            {"type": "diary", "title": "Remember these", "days": [[_label(parse_day(x["date"])), [f"{CARE[x['way']]}: {x['what']}"]] for x in sorted(log, key=lambda x: x["date"], reverse=True)[:12]]}]
 
 
 def _growth_blocks(track, today):
@@ -861,5 +931,5 @@ def _money_blocks(track, today):
     return out
 
 
-BLOCKS = {"health": _health_blocks, "housekeeping": _house_blocks, "kitchen": _kitchen_blocks, "pets": _pet_blocks, "relationships": _people_blocks,
+BLOCKS = {"health": _health_blocks, "housekeeping": _house_blocks, "kitchen": _kitchen_blocks, "pets": _pet_blocks, "relationships": _people_blocks, "marriage": _marriage_blocks,
           "growth": _growth_blocks, "money": _money_blocks}

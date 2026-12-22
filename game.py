@@ -19,6 +19,7 @@ RANKS = {
     "kitchen": ("Kitchen hand", "Home cook", "Hearth cook", "Feast maker", "Keeper of the table"),
     "pets": ("New friend", "Walk companion", "Trusted guide", "Pack leader", "Kindred spirit"),
     "relationships": ("Letter writer", "Good friend", "Confidante", "Heart keeper", "Keeper of the circle"),
+    "marriage": ("Sweetheart", "Partner", "Companion", "Soulmate", "Keeper of the vow"),
     "money": ("Coin counter", "Budgeter", "Treasurer", "Steward of plenty", "Golden lotus"),
     "growth": ("Seeker", "Student", "Scholar", "Sage", "Enlightened"),
     "errands": ("Messenger", "Clerk", "Fixer", "Quartermaster", "Keeper of seals"),
@@ -45,7 +46,9 @@ def _tracked(key, track):
     elif key == "pets":
         found = [w["date"] for w in track.get("walks", [])] + [x["date"] for s in track.get("skills", {}).values() for x in s["log"]] + [o["date"] for o in track.get("outings", [])]
     elif key == "relationships":
-        found = [c["date"] for p in track.get("people", {}).values() for c in p["log"]] + [m["date"] for m in track.get("moments", [])]
+        found = [c["date"] for p in track.get("people", {}).values() for c in p["log"]]
+    elif key == "marriage":
+        found = [x["date"] for x in track.get("log", [])]
     elif key == "growth":
         found = [x["date"] for b in track.get("books", {}).values() for x in b["log"]] + [p["date"] for p in track.get("practice", [])] + [r["date"] for r in track.get("reflections", [])]
     elif key == "money":

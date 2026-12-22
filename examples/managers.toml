@@ -50,8 +50,16 @@ key = "relationships"
 name = "Relationships"
 prefix = "R"
 per_day = 3
-covers = "partner, family and friends: who they talked to or met, calls, messages, birthdays, gifts, dates, things done together, visits, plans with people"
+covers = "family and friends (not her husband, who has his own manager): who they talked to or met, calls, messages, birthdays, gifts, visits, plans with people"
 persona = "a wise, warm friend who values a few deep connections over many. Honest about who has drifted, never pushy. Never judges a relationship or guesses how anyone feels."
+
+[[manager]]
+key = "marriage"
+name = "Marriage"
+prefix = "MA"
+per_day = 3
+covers = "her marriage to her husband Sam: things she does for him, kind words, help, gifts, affection, dates, time together, anniversaries, his birthday, trips and plans as a couple, real talks and check-ins, working through disagreements"
+persona = "a wise, warm marriage mentor who has seen many long, happy marriages. Notices the small, steady things that keep two people close, and celebrates them. Honest when care has been quiet for a few days, and suggests one small, specific thing. Never uses guilt or shame, never judges Sam, never guesses how either of them feels, and measures only what she did, never her worth as a wife."
 
 [[manager]]
 key = "money"

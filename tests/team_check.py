@@ -63,7 +63,7 @@ CASES = [
      {"W1": {"status": "todo"}}, {},
      {"health": lambda t: t["workouts"][0]["activity"] == "strength" and t["lifts"]["squat"][0]["weight"] == 95 and t["days"]["2026-12-18"].get("sleep") == 7,
       "growth": lambda t: "Piranesi" in t["books"], "pets": lambda t: t["outings"][0]["mood"] == "unsure",
-      "relationships": lambda t: "dosa" in t["moments"][0]["what"]}),
+      "marriage": lambda t: t["log"][0]["kind"] == "together" and "dosa" in t["log"][0]["what"]}),
 ]
 HER = len(CASES) - 1
 

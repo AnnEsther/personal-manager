@@ -70,10 +70,10 @@ For every number you are asked about, list the managers it concerns, each with "
 - An answer to the night's reflection question, or a thought about their own life and growth, is for growth.
 - Clothes named one by one, whether washed, worn, new or given away, and what they or their partner think of them, are for outfit. So are colours they like or avoid wearing. So are places they need to dress for. Doing the laundry as a job is for housekeeping. "Did laundry, clean now: black jeans" is for both.
 - Books they read, and time on crafts or study (knitting, crochet, painting, writing, singing, AI or courses), are for growth. Their total savings is for money.
-- Things they did together with their husband are for relationships. Taking their pet somewhere new or busy is for pets.
-- Having talked to or met someone from their private life is news for relationships, even without a task. A colleague met for work is for work.
+- Anything they did together with their husband, or for him, is for marriage, even when it sounds like food, cooking, exercise or chores: "{partner} and I cooked dinner" or "hiked with {partner}" is for marriage, not kitchen or health. So are dates, gifts for him, his birthday, and real talks between them. Taking their pet somewhere new or busy is for pets.
+- Having talked to or met someone else from their private life, like family or friends, is news for relationships, even without a task. A colleague met for work is for work.
 - Use the key "none" only for small talk that contains no task, progress, plan, request, number or finished activity.
-- Use an empty list if you really can't tell."""
+- Use an empty list if you really can't tell.""".replace("{partner}", me.P["me"].get("partner") or "my husband")
 
 READ_REPLY = """You keep a person's task list. They wrote an end-of-day update. Turn it into changes to the list. Answer only with JSON.
 

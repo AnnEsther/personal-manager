@@ -14,3 +14,8 @@ repo = ""                        # the GitHub repository for your board, like "h
 [inbox]
 enabled = true                   # the Inbox manager, who sorts your email. false leaves him out
 folder = "../email-agent"
+
+[notify]
+# A Mattermost or Slack incoming webhook. Each run posts when it starts and ends, and the reply check when it reads
+# or snoozes your replies. Only what ran and when, never your tasks. Keep this address private. "" turns it off.
+webhook = ""

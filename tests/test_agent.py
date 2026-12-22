@@ -550,6 +550,20 @@ class Trackers(unittest.TestCase):
         self.assertNotIn("154", voice.morning_facts(state, DAY, 3)[1])
 
 
+class Notes(unittest.TestCase):
+    def test_notes_are_off_unless_set_and_never_break_a_run(self):
+        import notify
+        with mock.patch("urllib.request.urlopen") as sent:
+            self.assertFalse(notify.post({}, "x"))
+            self.assertFalse(notify.post({"notify": {"webhook": ""}}, "x"))
+            self.assertFalse(notify.post({"notify": {"webhook": "http://example.com/hooks/1"}}, "x"))  # never over plain http
+            sent.assert_not_called()
+            sent.side_effect = OSError("offline")
+            self.assertFalse(notify.post({"notify": {"webhook": "https://example.com/hooks/1"}}, "Morning run started."))
+            body = json.loads(sent.call_args[0][0].data)
+            self.assertTrue(body["text"].endswith("Morning run started."))
+
+
 class Saving(unittest.TestCase):
     def test_round_trip_and_backups(self):
         with tempfile.TemporaryDirectory() as d:
@@ -855,7 +869,7 @@ class Website(unittest.TestCase):
 
     def test_every_manager_has_a_page_with_only_his_tasks(self):
         pages = {m["key"]: m for m in self.data["managers"]}
-        self.assertEqual(len(pages), 10)
+        self.assertEqual(len(pages), 11)
         self.assertEqual([t["title"] for t in pages["pets"]["open"]], ["Feed Milo"])
         self.assertEqual((pages["pets"]["chart"][-2:], pages["work"]["chart"][-2:]), ([1, 0], [0, 1]))
         self.assertNotIn("Housekeeping", website.public_page(self.data, "correct horse battery"))
@@ -1057,11 +1071,24 @@ class Getting_to_know_her(unittest.TestCase):
         self.assertIn("Out in the world", dict(trackers.lines("pets", {"track": track}, DAY + timedelta(days=1))))
         self.assertTrue(any(b["type"] == "split" for b in trackers.blocks("pets", {"track": track}, DAY)))
 
-    def test_moments_with_partner(self):
+    def test_marriage(self):
         partner = trackers.PARTNER
-        track, done, bad = self.go("relationships", [{"action": "moment", "person": partner, "what": "a hike at Tiger Mountain"}], f"{partner} and I did a hike at Tiger Mountain")
-        self.assertEqual((track["moments"][0]["what"], bad), ("a hike at Tiger Mountain", []))
-        self.assertTrue(any(b["type"] == "bars" for b in trackers.blocks("relationships", {"track": track}, DAY)))
+        reply = f"{partner} and I did a hike at Tiger Mountain. Left him a love note, and we talked about the budget for next year. Haven't planned his birthday yet."
+        track, done, bad = self.go("marriage", [{"kind": "together", "way": "", "what": "a hike at Tiger Mountain"}, {"kind": "care", "way": "words", "what": "Left him a love note"},
+                                                {"kind": "talk", "way": "", "what": "talked about the budget for next year"}, {"kind": "care", "way": "plan", "what": "a surprise trip"},
+                                                {"kind": "care", "way": "plan", "what": "planned his birthday", "quote": "Haven't planned his birthday yet"}], reply)
+        self.assertEqual([x["way"] for x in track["log"]], ["together", "words", "talk"])
+        self.assertEqual(len(bad), 2)  # an invented thing, and something not done yet
+        self.assertEqual(trackers.care(track, DAY), 62)
+        self.assertEqual(trackers.care(track, DAY + timedelta(days=3)), 50)  # slips gently on quiet days
+        self.assertTrue(trackers.needs_you("marriage", {"track": track}, DAY + timedelta(days=3)))
+        self.assertFalse(trackers.needs_you("marriage", {"track": track}, DAY + timedelta(days=1)))
+        kinds = {b["type"] for b in trackers.blocks("marriage", {"track": track}, DAY)}
+        self.assertTrue({"meters", "split", "bars", "diary"} <= kinds)
+        paraphrased, _, bad = self.go("marriage", [{"kind": "together", "way": "", "what": "Cook dosa with " + partner}], f"{partner} and I cooked dosa together.")
+        self.assertEqual((paraphrased["log"][0]["what"], bad), (f"{partner} and I cooked dosa together", []))  # her words, not the model's
+        self.assertNotIn(partner, trackers.known_words("relationships", {"track": {}}))
+        self.assertIn(partner, trackers.known_words("marriage", {"track": {}}))
 
     def test_books_crafts_and_reflections(self):
         reply = "Read 30 pages of Piranesi and finished it! Knitted for 40 minutes. I think I want more quiet mornings."

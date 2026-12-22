@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import alert
+import notify
 import game
 import habits
 import inbox
@@ -442,14 +443,19 @@ def check_replies(team, config, gmail_factory, brain, passphrase="", dry_run=Fal
             alert.snooze(SNOOZE, minutes, now)
             retry_later(minutes)
         log.info("Reply check: %d update(s) waiting, snoozed for %d minutes", len(found), minutes)
+        if not dry_run:
+            notify.post(config, f"💤 {len(found)} new update{'s' * (len(found) != 1)} waiting. You snoozed the reply check for {minutes} minutes.")
         return "snooze"
     log.info("Reply check: reading %d update(s)", len(found))
     if dry_run:
         return "run"
+    started = datetime.now()
+    notify.post(config, f"📨 Reading {len(found)} new update{'s' * (len(found) != 1)} from your replies.")
     alert.wake(SNOOZE)
     read_replies(team, brain, found, team.save, True)
     team.save()
     publish_safely(team, config, now.date() + timedelta(days=1 if now.hour >= 22 else 0), passphrase)
+    notify.post(config, f"✅ Your replies are processed and the board is updated. Took {notify.minutes_since(started)}.")
     return "run"
 
 
@@ -661,15 +667,30 @@ def run(args, config, team):
         address, password = load_login()
         config["address"] = address
         wait_for_network(60)
-        check_replies(team, config, lambda: Gmail(address, password), Brain(config), phrase, args.dry_run)
+        try:
+            check_replies(team, config, lambda: Gmail(address, password), Brain(config), phrase, args.dry_run)
+        except Exception:
+            if not args.dry_run:
+                notify.post(config, "⚠️ The reply check stopped with a problem. Details are in data\\agent.log.")
+            raise
         return
     if args.command == "publish":
         return update_site(team, config, datetime.now().date(), phrase, interactive=True)
     address, password = load_login()
     config["address"] = address
     wait_for_network()
-    job = morning if args.command == "morning" else evening
-    job(team, config, lambda: Gmail(address, password), Brain(config), args.dry_run, args.force, phrase)
+    job, name = (morning, "Morning run") if args.command == "morning" else (evening, "Night run")
+    started = datetime.now()
+    if not args.dry_run:
+        notify.post(config, f"🌅 {name} started." if job is morning else f"🌙 {name} started.")
+    try:
+        job(team, config, lambda: Gmail(address, password), Brain(config), args.dry_run, args.force, phrase)
+    except BaseException as problem:
+        if not args.dry_run and not isinstance(problem, KeyboardInterrupt):
+            notify.post(config, f"⚠️ {name} stopped with a problem after {notify.minutes_since(started)}. Details are in data\\agent.log.")
+        raise
+    if not args.dry_run:
+        notify.post(config, f"✅ {name} finished. Took {notify.minutes_since(started)}.")
 
 
 def main():

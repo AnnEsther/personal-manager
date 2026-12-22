@@ -337,6 +337,28 @@ def relationships():
     return out, sky((0, "#0d1226"), (.6, "#2a1530"), (1, "#3a1424"))
 
 
+def marriage():
+    rng = random.Random(33)
+    out = rect(0, 0, W, H, "url(#sky)") + moon(800, 64, 22) + "".join(dot(rng.randint(0, W), rng.randint(0, 120), rng.uniform(.8, 1.6), "#f3ecd2", 'opacity=".7"') for _ in range(36))
+    out += path("M0 190Q160 150 330 178T660 166T960 176V300H0Z", "#2a1530") + path("M0 214Q240 192 480 210T960 204V300H0Z", "#1e1020")
+    out += rect(0, 236, W, 64, DARKWOOD) + rect(0, 236, W, 5, WOOD)
+    # an open book, with two gold rings resting on it
+    out += path("M330 262Q400 242 478 254V276Q400 266 330 284Z", PARCH, "#c8b89a", 1.2) + path("M630 262Q560 242 482 254V276Q560 266 630 284Z", IVORY, "#c8b89a", 1.2)
+    out += "".join(path(f"M{350 + 18 * n} {266 - 3 * n}Q{400 + 10 * n} {254 - n} 466 {258 + n * .2}", stroke="#d8cdb8", width=1.2) for n in range(4))
+    out += halo(480, 210, 60, "#ffd98a", 1)
+    ring = lambda x: path(f"M{x - 26} 229a26 26 0 1 0 52 0a26 26 0 1 0 -52 0", stroke=GOLD, width=7) + path(f"M{x - 22} 219a24 24 0 0 1 16 -13", stroke="#f3dc9a", width=2.4)
+    out += ring(462) + ring(498) + path("M472 205a26 26 0 0 1 16 2", stroke=GOLD, width=7) + at(522, 192, sparkle("#fff2c4"), .8)
+    out += candle(270, 262, 62) + candle(700, 266, 40)
+    # lavender in a small vase
+    out += path("M790 268Q776 240 790 226H818Q832 240 818 268Z", PLUM) + rect(788, 222, 32, 6, "#6a3a5a", 3)
+    for n in range(7):
+        top = (776 + n * 9, 150 + rng.randint(0, 24))
+        out += path(f"M804 224Q{top[0]} {top[1] + 40} {top[0]} {top[1]}", stroke="#5a7a4a", width=1.6)
+        out += "".join(oval(top[0] + rng.uniform(-1.5, 1.5), top[1] + k * 6, 3, 4, rng.choice(("#9a7ac0", "#b79ad6", "#7a5aa0"))) for k in range(5))
+    out += fireflies(rng, 10, 40, 60, 920, 200)
+    return out, sky((0, "#120c24"), (.6, "#3a1834"), (1, "#5e1a2c"))
+
+
 def growth():
     rng = random.Random(21)
     out = rect(0, 0, W, H, "url(#sky)") + moon(820, 66, 22) + "".join(dot(rng.randint(0, W), rng.randint(0, 130), rng.uniform(.8, 1.8), "#f3ecd2", 'opacity=".8"') for _ in range(50))
@@ -405,13 +427,14 @@ def money():
     return body, defs
 
 
-BANNERS = {f.__name__: f for f in (main, work, health, housekeeping, kitchen, pets, relationships, money, growth, errands, outfit)}
+BANNERS = {f.__name__: f for f in (main, work, health, housekeeping, kitchen, pets, relationships, marriage, money, growth, errands, outfit)}
 ABOUT = {"main": "A candlelit library window looking out on a moonlit forest", "work": "A dark wooden desk with a laptop, a brass lamp and books, rain on the window",
          "health": "A woman hiking a mountain trail at dawn, with a kettlebell and jump rope by the trail sign",
          "housekeeping": "A cottage room with a round green door, a fire in the hearth and a knitted throw on an armchair",
          "kitchen": "A rustic kitchen with drying herbs, a copper kettle, fresh bread and a window onto green hills",
          "pets": "A black dog sitting on a mossy forest path at dusk among fireflies, with her ball",
          "relationships": "A moonlit table for two with candles, wine and wildflowers under string lights",
+         "marriage": "Two gold wedding rings resting on an open book, by candlelight, with a sprig of lavender",
          "money": "A lotus with aged-gold coins between two elephants, on deep green",
          "growth": "A woman with short hair reading under an ancient tree, crowned with monarch butterflies",
          "errands": "An apothecary cabinet, glass bottles and wax-sealed letters",

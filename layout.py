@@ -14,7 +14,7 @@ import trackers
 ASSETS = Path(__file__).resolve().parent / "assets"
 # email-agent leaves out of its digest any subject with "manager ·" in it, so keep that wording.
 EMBLEMS = {"main": "🦉", "work": "💼", "health": "🏔️", "housekeeping": "🕯️", "kitchen": "🌿", "pets": "🐾",
-           "relationships": "🌹", "money": "🪷", "growth": "📖", "errands": "📜", "outfit": "🧥"}
+           "relationships": "🌹", "marriage": "💍", "money": "🪷", "growth": "📖", "errands": "📜", "outfit": "🧥"}
 
 
 def subject_line(key, who, what):

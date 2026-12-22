@@ -277,7 +277,9 @@ To put it on your home screen like an app:
 
 It opens full screen with its own icon (a gold moon over pines). Without signal it shows the last board it loaded, still locked. Your passphrase is never stored. The icon is drawn in `art.py`, and the app files are in `pwa\`.
 
-**Staying up to date.** Opening the app always loads the newest board. If you leave it open, it checks for a newer one when you come back to it and every 15 minutes, and switches over without asking for your passphrase again. It keeps the passphrase in memory only while the app is open. **Refresh**, at the end of the menu, checks straight away.
+**Staying up to date.** Opening the app always loads the newest board. If you leave it open, it checks for a newer one when you come back to it and every 15 minutes, and switches over without asking for your passphrase again. It keeps the passphrase in memory only while the app is open. **Refresh**, at the top right, checks straight away.
+
+**Getting around.** On a phone, tap **Menu** at the top left to open the list of managers, with how many tasks each has open. Tap one, or tap outside the list, to close it. On a wide screen the list stays open down the left side.
 
 **Activity.** The last item in the menu is a log of everything that happened, newest first, with the time: tasks added, finished or changed, everything tracked, anything that couldn't be recorded (and why), and each run. Each entry says which manager and where it came from (your reply, your inbox digest, or `agent.py add`). Filter it by kind or manager, or search it. The log started on 21 Dec 2026, so older tasks only have the date they were added.
 

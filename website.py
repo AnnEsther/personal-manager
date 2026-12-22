@@ -53,7 +53,7 @@ def board(team, today, now=None):
         done = sorted((t for t in manager.state["tasks"] if t["status"] == "done" and t["completed"]),
                       key=lambda t: (t["completed"], tasks.number(t["id"])), reverse=True)
         finished = [t["completed"] for t in done] + [x["date"] for x in manager.state["done_log"]]
-        return {"key": manager.key, "name": manager.name, "style": styles.for_board(manager.key),
+        return {"key": manager.key, "name": manager.name, "emblem": layout.EMBLEMS.get(manager.key, "\u2726"), "style": styles.for_board(manager.key),
                 "tracker": trackers.blocks(manager.key, manager.state, end),
                 "open": [view(t, "next") for t in chosen] + [view(t, "open") for t in others]
                         + [view(t, "blocked") for t in blocked],

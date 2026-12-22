@@ -465,23 +465,28 @@ def check_replies(team, config, gmail_factory, brain, passphrase="", dry_run=Fal
         return "snoozed"
     with gmail_factory() as gmail:
         found = fetch_replies(team.office.state, gmail, config["mail"]["reply_days"])
-    if not found:
+    place = inbox.folder(config)
+    approved = inbox.waiting_tasks(team, place) if place else 0  # from your reply to the Inbox digest
+    if not found and not approved:
         return "nothing"
-    choice, minutes = alert.ask(len(found))
+    choice, minutes = alert.ask(len(found) + approved)
     if choice == "snooze":
         if not dry_run:
             alert.snooze(SNOOZE, minutes, now)
             retry_later(minutes)
-        log.info("Reply check: %d update(s) waiting, snoozed for %d minutes", len(found), minutes)
+        log.info("Reply check: %d update(s) waiting, snoozed for %d minutes", len(found) + approved, minutes)
         return "snooze"
-    log.info("Reply check: reading %d update(s)", len(found))
-    tasks.note(team.office.state, "run", f"Reply check: found {len(found)} new update{'s' * (len(found) != 1)}")
+    log.info("Reply check: reading %d update(s) and %d approved inbox task(s)", len(found), approved)
+    tasks.note(team.office.state, "run", f"Reply check: found {len(found)} new update{'s' * (len(found) != 1)}"
+               + (f" and {approved} task{'s' * (approved != 1)} you approved in the Inbox digest" if approved else ""))
     if dry_run:
         return "run"
     alert.wake(SNOOZE)
     read_replies(team, brain, found, team.save, True)
     team.save()
     file_processed(team, config, gmail_factory)
+    if approved:
+        add_email_tasks(team, config, brain, now.date(), team.save)
     publish_safely(team, config, now.date() + timedelta(days=1 if now.hour >= 22 else 0), passphrase)
     return "run"
 

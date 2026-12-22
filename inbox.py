@@ -70,6 +70,12 @@ def summary(place, day):
     return ", ".join(parts) + ". Details are in the inbox digest."
 
 
+def waiting_tasks(team, place):
+    """How many tasks you've approved in a digest that no manager has taken yet."""
+    taken = set(team.office.state.get("inbox_taken", []))
+    return sum(1 for t in _read(place / "data" / "handoff.json", list) if isinstance(t, dict) and t.get("id") and t["id"] not in taken)
+
+
 def take_tasks(team, brain, place, day, store):
     """Gives each task you approved to the right manager. Returns how many were added.
 

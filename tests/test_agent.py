@@ -1155,6 +1155,20 @@ class Reply_check(unittest.TestCase):
                        agent.check_replies(team, {"mail": {"reply_days": 3}}, contextlib.nullcontext, None, "", now=now + timedelta(minutes=20))]
         return results, ask.call_count, calls
 
+    def test_tasks_approved_in_the_inbox_digest_are_taken_in_by_the_check(self):
+        folder = Path(tempfile.mkdtemp())
+        team, taken = teams.Team(folder, SETTINGS), mock.MagicMock()
+        (folder / "inbox" / "data").mkdir(parents=True)
+        (folder / "inbox" / "data" / "handoff.json").write_text(json.dumps([{"id": "a1", "title": "Pay the water bill"}]), "utf-8")
+        with mock.patch.object(agent, "SNOOZE", folder / "snooze.json"), mock.patch.object(agent, "fetch_replies", return_value=[]), \
+                mock.patch.object(agent.inbox, "folder", return_value=folder / "inbox"), mock.patch.object(agent.alert, "ask", return_value=("run", 0)) as ask, \
+                mock.patch.object(agent, "read_replies"), mock.patch.object(agent, "publish_safely"), mock.patch.object(agent, "add_email_tasks", taken):
+            self.assertEqual(agent.check_replies(team, {"mail": {"reply_days": 3}}, contextlib.nullcontext, None, "", now=datetime(2026, 12, 18, 14)), "run")
+        ask.assert_called_once_with(1)
+        taken.assert_called_once()
+        team.office.state["inbox_taken"] = ["a1"]
+        self.assertEqual(agent.inbox.waiting_tasks(team, folder / "inbox"), 0)
+
     def test_nothing_new_asks_nothing(self):
         results, asked, calls = self.check([], ("run", 0))
         self.assertEqual((results, asked, calls.read.called), (["nothing", "nothing"], 0, False))

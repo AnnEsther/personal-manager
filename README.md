@@ -140,7 +140,9 @@ Every 30 minutes from 8:15 AM to 10 PM the main manager looks for new replies, w
 
 **Several replies at once.** One check collects every new reply, and one pop-up covers them all. They're read one after another, oldest first, so later news corrects earlier news. Each step is saved as it goes, so if the PC sleeps halfway, the next check carries on without doing anything twice. Allow 10 to 15 minutes per reply.
 
-**Read or unread doesn't matter.** The managers look for your replies in your Sent folder and remember each one once it's handled. They never mark emails read or move them, so open or archive the copy in your inbox as you like. Two things to keep in mind:
+**Finished replies move to Processed.** Once every part of a reply has been recorded, its whole conversation (your reply and the email it answered) gets Gmail's **Processed** label and leaves your inbox. Nothing is deleted: it's under Processed in Gmail's side menu, and still in Sent and All Mail. A reply that couldn't be read yet stays in the inbox until it is. If you reply again in the same conversation, Gmail brings it back to the inbox and it's filed again once recorded. To change the label, set `processed_folder` under `[mail]` in `config.toml`, or set it to `""` to turn this off. Replies to the Inbox manager's digest are left where they are, because his own program reads them.
+
+**Read or unread doesn't matter.** The managers look for your replies in your Sent folder and remember each one once it's handled. They never mark emails read. Two things to keep in mind:
 
 - Don't delete a reply from Sent before it has been read. Afterwards is fine.
 - Reply within 7 days (`reply_days` in `config.toml`). Replies to older task emails are ignored, so the latest email is easiest. The reply code at the end of the subject (`wm…`, or `ref…` for the Inbox digest) is how a reply finds its email, so leave it there.

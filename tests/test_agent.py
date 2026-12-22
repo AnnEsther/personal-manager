@@ -602,7 +602,7 @@ class Saving(unittest.TestCase):
 
 class FakeGmail:
     def __init__(self):
-        self.sent, self.replies, self.fail_after = [], [], None
+        self.sent, self.replies, self.fail_after, self.filed = [], [], None, []
 
     def __enter__(self):
         return self
@@ -618,6 +618,10 @@ class FakeGmail:
     def locate_sent(self, message_id):
         n = next((n for n, s in enumerate(self.sent) if s[3] == message_id), None)
         return None if n is None else (f"9{n}", f"8{n}")
+
+    def file_away(self, gmids, label):
+        self.filed += [(g, label) for g in gmids]
+        return list(gmids)
 
     def own_replies(self, thrid, code):
         return [("9" + thrid[1:], "the task email itself", "")] + [r[1:] for r in self.replies if r[0] == thrid]
@@ -820,9 +824,13 @@ class WholeRun(unittest.TestCase):
             self.evening()
         self.assertEqual((self.status("work"), len(self.gmail.sent)), ("todo", 4))
         self.assertTrue(self.team().office.state["notices"])
+        self.assertEqual(self.gmail.filed, [])  # not recorded yet, so it stays in the inbox
         self.brain.up = True
         self.evening()
         self.assertEqual(self.status("work"), "done")
+        self.assertEqual(self.gmail.filed, [("701", "Processed")])
+        self.evening()
+        self.assertEqual(len(self.gmail.filed), 1)  # filed once
 
     def test_unreadable_parts_give_up_after_three_tries(self):
         self.morning()
@@ -960,8 +968,10 @@ class Safety(unittest.TestCase):
 
     def test_mail_module_cannot_delete(self):
         source = Path(mail.__file__).read_text("utf-8")
-        for word in ('"MOVE"', '"STORE"', '"COPY"', "EXPUNGE", "readonly=False"):
+        for word in ('"MOVE"', '"COPY"', "EXPUNGE", "Deleted", "Trash", ".delete(", "readonly=False"):
             self.assertNotIn(word, source)
+        # The only change it may make: add its own label and take the Inbox label off.
+        self.assertEqual(re.findall(r'uid\("STORE", \w+, "([^"]+)", ([^)]*\))', source), [("+X-GM-LABELS", 'f"({name})'), ("-X-GM-LABELS", '"(\\\\Inbox)')])
 
     def test_quoted_email_is_not_read(self):
         self.assertEqual(replies.own_text("done\n\nOn Fri, Dec 18, 2026 at 8:00 AM Me <m@x.com> wrote:\n> 1. Report"), "done")

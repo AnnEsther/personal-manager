@@ -153,6 +153,25 @@ def failed(state, gmid, notice):
     return True
 
 
+def file_processed(team, config, gmail_factory):
+    """Files each reply that's been fully recorded, with the email it answered, under a label and out of the inbox."""
+    label, office = config["mail"].get("processed_folder", "Processed"), team.office.state
+    filed = set(office.setdefault("filed", []))
+    waiting = [g for g in office["handled_replies"] if g not in filed]
+    if not label or not waiting:
+        return
+    try:
+        with gmail_factory() as gmail:
+            done = gmail.file_away(waiting, label)
+    except (MailError, OSError, imaplib.IMAP4.error) as problem:
+        log.warning("Processed replies couldn't be filed this time (%s). They'll be tried again next run.", problem)
+        return
+    office["filed"] = (office["filed"] + waiting)[-500:]  # emails Gmail no longer has are not tried again
+    team.save()
+    if done:
+        log.info("Filed %d processed repl%s under %s", len(done), "y" if len(done) == 1 else "ies", label)
+
+
 def handled(state, gmid):
     state["attempts"].pop(gmid, None)
     state["routes"].pop(gmid, None)
@@ -333,6 +352,8 @@ def morning(team, config, gmail_factory, brain, dry_run=False, force=False, pass
     with gmail_factory() as gmail:
         found = fetch_replies(office, gmail, config["mail"]["reply_days"])
     read_replies(team, brain, found, store, not dry_run)
+    if not dry_run:
+        file_processed(team, config, gmail_factory)
     added = 0
     if not dry_run:  # one at a time, so nobody shares the AI model
         added = add_email_tasks(team, config, brain, today, store)
@@ -396,6 +417,8 @@ def evening(team, config, gmail_factory, brain, dry_run=False, force=False, pass
     log.info("%d new update(s)", len(found))
     read_replies(team, brain, found, store, not dry_run)
     if not dry_run:
+        file_processed(team, config, gmail_factory)
+    if not dry_run:
         add_email_tasks(team, config, brain, now.date(), store)
     team.roll_repeats(plan_day)
     store()
@@ -458,6 +481,7 @@ def check_replies(team, config, gmail_factory, brain, passphrase="", dry_run=Fal
     alert.wake(SNOOZE)
     read_replies(team, brain, found, team.save, True)
     team.save()
+    file_processed(team, config, gmail_factory)
     publish_safely(team, config, now.date() + timedelta(days=1 if now.hour >= 22 else 0), passphrase)
     return "run"
 

@@ -7,6 +7,7 @@ timeout_seconds = 600            # per question
 
 [mail]
 reply_days = 7                   # replies to older task emails are ignored
+processed_folder = "Processed"   # once a reply is recorded, its conversation moves here, out of the inbox. "" leaves it be
 
 [site]
 repo = ""                        # the GitHub repository for your board, like "https://github.com/you/my-board.git"

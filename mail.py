@@ -1,4 +1,7 @@
-"""Gmail access: reads your own sent mail with IMAP, sends only to you with SMTP. It cannot delete or move email."""
+"""Gmail access: reads your own sent mail with IMAP, sends only to you with SMTP.
+
+The only change it makes to your mailbox is filing a conversation it has finished with under a label, out of the
+inbox (Gmail's version of moving it to a folder). It never deletes email."""
 import email
 import email.policy
 import email.utils
@@ -127,7 +130,7 @@ class Gmail:
         for line in self._ok(self.imap.list(), "list folders"):
             m = re.match(rb'\((.*?)\) (?:"[^"]*"|NIL) (.+)$', line or b"")
             if m:
-                for key, flag in (("sent", b"\\Sent"),):
+                for key, flag in (("sent", b"\\Sent"), ("all", b"\\All")):
                     if flag in m[1].split():
                         self.folders[key] = m[2].decode("ascii")
         if "sent" not in self.folders:
@@ -177,6 +180,29 @@ class Gmail:
             if uid in in_thread or code in mail["subject"].split():
                 found.append((self._ids(uid)[0], mail["body"], mail["date"]))
         return found
+
+    def file_away(self, gmids, label):
+        """Puts the conversations these emails are in under the label and out of the inbox. Returns the ones filed.
+
+        Gmail keeps each email in Sent and All Mail as well, so replies can still be found afterwards.
+        """
+        if "all" not in self.folders:
+            raise MailError("Gmail is hiding All Mail. In Gmail settings > Labels, tick 'Show in IMAP' for All Mail.")
+        name = '"' + label.replace("\\", "").replace('"', "") + '"'
+        self.imap.create(name)  # fails harmlessly if the label is already there
+        self._ok(self.imap.select(self.folders["all"]), "open All Mail")
+        done = []
+        for gmid in gmids:
+            uids = self._search("X-GM-MSGID", str(gmid))
+            if not uids:
+                continue
+            ids = self._ids(uids[-1])
+            thread = self._search("X-GM-THRID", ids[1]) if ids else uids
+            where = ",".join(map(str, thread))
+            self._ok(self.imap.uid("STORE", where, "+X-GM-LABELS", f"({name})"), "label an email")
+            self._ok(self.imap.uid("STORE", where, "-X-GM-LABELS", "(\\Inbox)"), "take an email out of the inbox")
+            done.append(gmid)
+        return done
 
     def send_to_self(self, subject, text, html, message_id, images=None, sender=""):
         msg = EmailMessage()

@@ -13,6 +13,7 @@ import habits
 import layout
 import outfit
 import tasks
+import trackers
 import team as teams
 import voice
 import website
@@ -38,7 +39,7 @@ LISTS = {
              {"P2": ("Milo's last tablet is used up.", "Check the size on the old box.")}),
     "relationships": ([task(1, "Buy a birthday present for Leo", id="R1", due="2026-12-23", priority="high"), repeating("R", 2, "Call Mum", "weekly", "2026-12-18")], "Write to Priya",
                       {"R1": ("Leo mentioned wanting a board game.", "Pick two games to choose between.")}),
-    "marriage": ([task(1, "Book a table for date night", id="MA1", due="2026-12-19", priority="high"), repeating("MA", 2, "Ask Sam how his week really went", "weekly", "2026-12-18")],
+    "marriage": ([task(1, "Book a table for date night", id="MA1", due="2026-12-19", priority="high"), repeating("MA", 2, f"Ask {trackers.PARTNER} how his week really went", "weekly", "2026-12-18")],
                  "Plan the anniversary trip", {"MA1": ("Your last date night was three weeks ago.", "Pick two places he'd like and check Friday.")}),
     "money": ([task(1, "Pay the electricity bill", id="M1", due="2026-12-18", priority="high"), task(2, "Cancel the old streaming plan", id="M2", due="2026-12-20")], "File the tax receipts",
               {"M1": ("The bill arrived last week.", "Open the bill and check the amount."), "M2": ("You no longer use it.", "Sign in and find the plan page.")}),
@@ -73,6 +74,15 @@ def sample(folder):
     for key in won:
         won[key] = (DAY - timedelta(days=9)).isoformat()
     won["team"] = DAY.isoformat()  # one new badge, to show what that looks like
+    log = lambda state, at, kind, text, source="your reply of Thu 17 Dec": state.setdefault("activity", []).append({"at": at, "kind": kind, "text": text, "source": source})
+    log(team.office.state, "2026-12-18T08:04:51", "run", "Morning run: 12 emails sent", "")
+    log(team["work"].state, "2026-12-17T22:09:12", "done", "W3 Send the invoice to Dana: done")
+    log(team["work"].state, "2026-12-17T22:09:12", "added", "W4 Book the team offsite: added (medium priority, due 2026-12-30)")
+    log(team["health"].state, "2026-12-17T22:09:40", "tracked", "Workout: strength, 30 min, 3 sets")
+    log(team["marriage"].state, "2026-12-17T22:10:05", "tracked", f"Together: cooked dosa together")
+    log(team["kitchen"].state, "2026-12-17T22:10:20", "not recorded", 'Not recorded: "the usual stuff" (it was too vague)')
+    log(team["errands"].state, "2026-12-17T15:42:03", "added", "E7 Renew the car registration: added (high priority, due 2026-12-28)", "your inbox digest")
+    log(team.office.state, "2026-12-17T15:31:10", "run", "Reply check: found 1 new update", "")
     return team
 
 

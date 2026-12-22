@@ -277,6 +277,10 @@ To put it on your home screen like an app:
 
 It opens full screen with its own icon (a gold moon over pines). Without signal it shows the last board it loaded, still locked. Your passphrase is never stored. The icon is drawn in `art.py`, and the app files are in `pwa\`.
 
+**Staying up to date.** Opening the app always loads the newest board. If you leave it open, it checks for a newer one when you come back to it and every 15 minutes, and switches over without asking for your passphrase again. It keeps the passphrase in memory only while the app is open. **Refresh**, at the end of the menu, checks straight away.
+
+**Activity.** The last item in the menu is a log of everything that happened, newest first, with the time: tasks added, finished or changed, everything tracked, anything that couldn't be recorded (and why), and each run. Each entry says which manager and where it came from (your reply, your inbox digest, or `agent.py add`). Filter it by kind or manager, or search it. The log started on 21 Dec 2026, so older tasks only have the date they were added.
+
 ## Where things are
 | What | Where |
 |---|---|
@@ -297,7 +301,7 @@ It opens full screen with its own icon (a gold moon over pines). Without signal 
 - The website never shows anything from your inbox, except tasks you approved, which become normal tasks.
 
 ## Notes in your chat
-Each morning and night run posts a short note to a Mattermost (or Slack) channel when it starts, when it finishes and if it fails. The reply check posts when it reads your replies or you snooze it, but not on the checks that find nothing. The notes only say what ran and when, never your tasks. Put the channel's incoming webhook in `config.toml` under `[notify]`, and keep it private, because anyone who has it can post to that channel. Set `webhook = ""` to turn the notes off.
+Each time your board on GitHub Pages is updated, a short note goes to a Mattermost (or Slack) channel. It only says the board was updated, never your tasks. Put the channel's incoming webhook in `config.toml` under `[notify]`, and keep it private, because anyone who has it can post to that channel. Set `webhook = ""` to turn the notes off.
 
 ## If something goes wrong
 - **No email or update:** you must be signed in to Windows; a locked screen is fine. If the PC was off, the run happens after you sign in. Check `data\agent.log`.

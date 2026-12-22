@@ -92,6 +92,10 @@ def take_tasks(team, brain, place, day, store):
             change = {"action": "add", "quote": title, "title": title, "due": due.isoformat() if due else "",
                       "details": "From an email in your inbox."}
             recorded, problems = tasks.apply_changes(manager.state, [change], title, day)
+            for line in recorded:
+                tasks.note(manager.state, "added", line, "your inbox digest")
+            for line in problems:
+                tasks.note(office, "not recorded", line, "your inbox digest")
             manager.state["recorded"] += recorded
             office["recorded"] += problems
             taken.append(item["id"])

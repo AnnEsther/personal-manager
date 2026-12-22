@@ -1,6 +1,6 @@
 // Lets the board open from your home screen without signal. It always tries for the newest board first,
 // and keeps only the last one it saw. That copy is still locked: the passphrase is never stored.
-const CACHE = "board-v1";
+const CACHE = "board-v2";
 const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 
 self.addEventListener("install", event => {

@@ -61,7 +61,17 @@ def board(team, today, now=None):
                 "chart": [finished.count(d) for d in days]}
 
     return {"updated": f"{layout.nice_day(now)}, {now.hour % 12 or 12}:{now:%M %p}", "style": styles.for_board("main"), "planFor": layout.nice_day(today), "planDate": today.isoformat(), "game": _game(team, end),
-            "days": [layout.nice_day(datetime.fromisoformat(d)) for d in days], "managers": [page(m) for m in team.managers]}
+            "days": [layout.nice_day(datetime.fromisoformat(d)) for d in days], "managers": [page(m) for m in team.managers], "activity": activity(team)}
+
+
+def activity(team, limit=300):
+    """Everything that happened, newest first, with the time: for the board's Activity page."""
+    found = [(x, m.name) for m in team.managers for x in m.state.get("activity", [])] + [(x, "Main manager") for x in team.office.state.get("activity", [])]
+    out = []
+    for x, who in sorted(found, key=lambda f: f[0]["at"], reverse=True)[:limit]:
+        at = datetime.fromisoformat(x["at"])
+        out.append({"day": layout.nice_day(at), "time": f"{at.hour % 12 or 12}:{at:%M %p}", "who": who, "kind": x["kind"], "text": x["text"], "source": x.get("source", "")})
+    return out
 
 
 def _game(team, day):

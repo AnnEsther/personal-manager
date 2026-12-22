@@ -120,6 +120,11 @@ def digest_update(state, brain, text, when, day=None, manager=None, whole="", ot
                     "tell me again in different words."]
     if day:
         habits.day_entry(state, day)["replied"] = True
+    source = f"your reply of {when:%a %d %b}" if day else "typed in PowerShell"
+    for line in recorded:
+        tasks.note(state, "tracked" if line in tracked else tasks.kind_of(line), line, source)
+    for line in problems + unclear:
+        tasks.note(state, "not recorded", line, source)
     state["recorded"] += recorded
     state["notices"] += problems + unclear
     return True
@@ -372,6 +377,7 @@ def morning(team, config, gmail_factory, brain, dry_run=False, force=False, pass
             send(team, gmail, message_id, message, sender, sent, key)
         find_sent(team, gmail)
     log.info("%d morning emails sent", len(out))
+    tasks.note(team.office.state, "run", f"Morning run: {len(out)} email{'s' * (len(out) != 1)} sent")
     publish_safely(team, config, today, passphrase)  # today's plans, points and trackers
 
 
@@ -415,6 +421,7 @@ def evening(team, config, gmail_factory, brain, dry_run=False, force=False, pass
             send(team, gmail, message_id, message, voice.CHIEF, sent)
             find_sent(team, gmail)
         log.info("Night email sent")
+        tasks.note(team.office.state, "run", "Night run: the night email was sent")
     if dry_run:
         return
     make_plans(team, brain, plan_day, store)
@@ -443,19 +450,15 @@ def check_replies(team, config, gmail_factory, brain, passphrase="", dry_run=Fal
             alert.snooze(SNOOZE, minutes, now)
             retry_later(minutes)
         log.info("Reply check: %d update(s) waiting, snoozed for %d minutes", len(found), minutes)
-        if not dry_run:
-            notify.post(config, f"💤 {len(found)} new update{'s' * (len(found) != 1)} waiting. You snoozed the reply check for {minutes} minutes.")
         return "snooze"
     log.info("Reply check: reading %d update(s)", len(found))
+    tasks.note(team.office.state, "run", f"Reply check: found {len(found)} new update{'s' * (len(found) != 1)}")
     if dry_run:
         return "run"
-    started = datetime.now()
-    notify.post(config, f"📨 Reading {len(found)} new update{'s' * (len(found) != 1)} from your replies.")
     alert.wake(SNOOZE)
     read_replies(team, brain, found, team.save, True)
     team.save()
     publish_safely(team, config, now.date() + timedelta(days=1 if now.hour >= 22 else 0), passphrase)
-    notify.post(config, f"✅ Your replies are processed and the board is updated. Took {notify.minutes_since(started)}.")
     return "run"
 
 
@@ -480,6 +483,7 @@ def update_site(team, config, day, passphrase, interactive=False):
         raise website.SiteError("No website passphrase is saved. Run: agent.py setup")
     website.publish(website.public_page(data, passphrase), repo, HERE / "site-repo", interactive)
     log.info("Website updated")
+    notify.post(config, "🌐 Your board on GitHub Pages is updated. Pull down or press Refresh in the app to see it.")
 
 
 def publish_safely(team, config, day, passphrase):
@@ -667,30 +671,15 @@ def run(args, config, team):
         address, password = load_login()
         config["address"] = address
         wait_for_network(60)
-        try:
-            check_replies(team, config, lambda: Gmail(address, password), Brain(config), phrase, args.dry_run)
-        except Exception:
-            if not args.dry_run:
-                notify.post(config, "⚠️ The reply check stopped with a problem. Details are in data\\agent.log.")
-            raise
+        check_replies(team, config, lambda: Gmail(address, password), Brain(config), phrase, args.dry_run)
         return
     if args.command == "publish":
         return update_site(team, config, datetime.now().date(), phrase, interactive=True)
     address, password = load_login()
     config["address"] = address
     wait_for_network()
-    job, name = (morning, "Morning run") if args.command == "morning" else (evening, "Night run")
-    started = datetime.now()
-    if not args.dry_run:
-        notify.post(config, f"🌅 {name} started." if job is morning else f"🌙 {name} started.")
-    try:
-        job(team, config, lambda: Gmail(address, password), Brain(config), args.dry_run, args.force, phrase)
-    except BaseException as problem:
-        if not args.dry_run and not isinstance(problem, KeyboardInterrupt):
-            notify.post(config, f"⚠️ {name} stopped with a problem after {notify.minutes_since(started)}. Details are in data\\agent.log.")
-        raise
-    if not args.dry_run:
-        notify.post(config, f"✅ {name} finished. Took {notify.minutes_since(started)}.")
+    job = morning if args.command == "morning" else evening
+    job(team, config, lambda: Gmail(address, password), Brain(config), args.dry_run, args.force, phrase)
 
 
 def main():

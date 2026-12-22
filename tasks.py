@@ -16,7 +16,21 @@ KEEP_BACKUPS = 30
 def empty():
     return {"next_id": 1, "tasks": [], "emails": [], "handled_replies": [], "attempts": {},
             "recorded": [], "notices": [], "last_morning": "", "last_night": "", "days": {}, "voice": {},
-            "prefix": "T", "done_log": [], "routes": {}, "track": {}}
+            "prefix": "T", "done_log": [], "routes": {}, "track": {}, "activity": []}
+
+
+KEEP_ACTIVITY = 400
+
+
+def note(state, kind, text, source=""):
+    """Adds one line to the activity log shown on the board's Activity page, with the time it happened."""
+    state.setdefault("activity", []).append({"at": datetime.now().isoformat(timespec="seconds"), "kind": kind, "text": _line(text, 300), "source": source})
+    del state["activity"][:-KEEP_ACTIVITY]
+
+
+def kind_of(line):
+    """What a recorded line says happened to a task: added, done or changed."""
+    return "added" if ": added (" in line else "done" if re.search(r": (?:done|already marked done)\b", line) else "changed"
 
 
 class TaskFile:

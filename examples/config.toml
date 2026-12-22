@@ -16,6 +16,6 @@ enabled = true                   # the Inbox manager, who sorts your email. fals
 folder = "../email-agent"
 
 [notify]
-# A Mattermost or Slack incoming webhook. Each run posts when it starts and ends, and the reply check when it reads
-# or snoozes your replies. Only what ran and when, never your tasks. Keep this address private. "" turns it off.
+# A Mattermost or Slack incoming webhook. It gets a short note each time your board on GitHub Pages is updated,
+# never your tasks. Keep this address private. "" turns it off.
 webhook = ""

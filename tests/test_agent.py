@@ -550,6 +550,27 @@ class Trackers(unittest.TestCase):
         self.assertNotIn("154", voice.morning_facts(state, DAY, 3)[1])
 
 
+class Activity(unittest.TestCase):
+    def test_every_change_is_logged_with_its_time(self):
+        state = tasks.empty() | {"prefix": "W"}
+        tasks.note(state, "added", "W1 Book flights: added (medium priority)", "your reply of Fri 18 Dec")
+        tasks.note(state, "not recorded", 'Not recorded: "x" (it was too vague)')
+        self.assertEqual([x["kind"] for x in state["activity"]], ["added", "not recorded"])
+        self.assertRegex(state["activity"][0]["at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$")
+        for _ in range(tasks.KEEP_ACTIVITY + 5):
+            tasks.note(state, "run", "Morning run")
+        self.assertEqual(len(state["activity"]), tasks.KEEP_ACTIVITY)
+        self.assertEqual([tasks.kind_of(x) for x in ("W2 A: added (low priority)", "P1 Walk: done, next due 2026-12-19", "W1 B: due moved to Friday")], ["added", "done", "changed"])
+
+    def test_the_board_lists_activity_newest_first(self):
+        with tempfile.TemporaryDirectory() as d:
+            team = teams.Team(Path(d), SETTINGS)
+            team["work"].state["activity"] = [{"at": "2026-12-18T22:09:00", "kind": "added", "text": "W1 A: added", "source": ""}]
+            team.office.state["activity"] = [{"at": "2026-12-18T08:04:00", "kind": "run", "text": "Morning run: 3 emails sent", "source": ""}]
+            found = website.board(team, DAY, datetime(2026, 12, 18, 22))["activity"]
+        self.assertEqual([(x["who"], x["time"]) for x in found], [("Work", "10:09 PM"), ("Main manager", "8:04 AM")])
+
+
 class Notes(unittest.TestCase):
     def test_notes_are_off_unless_set_and_never_break_a_run(self):
         import notify

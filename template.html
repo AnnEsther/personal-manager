@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Task board</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -36,6 +36,8 @@ button[aria-pressed=true],button.main{background:var(--button);color:var(--butto
 nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}
 nav a{color:var(--title);text-decoration:none;border:1px solid var(--edge);border-radius:8px;min-height:44px;padding:9px 14px;background:var(--card)}
 nav a[aria-current]{background:var(--button);color:var(--button-ink)}
+nav .refresh{margin-left:auto;min-height:44px}
+#fresh:empty{display:none}
 .areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .areas a{display:block;color:var(--title);text-decoration:none;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:0 0 12px;overflow:hidden}
 .areas img{display:block;width:100%;height:auto;margin-bottom:10px}
@@ -64,6 +66,7 @@ summary::-webkit-details-marker{display:none}
 .col:hover i,.col:focus i{filter:brightness(1.2)}
 .col b{font-size:13px;font-weight:400;margin-bottom:4px}
 .box{background:var(--card);color:var(--body);border:1px solid var(--edge);border-radius:var(--radius);padding:14px 16px;margin:0 0 10px}
+.act{border-left:5px solid var(--edge);border-radius:0;padding:10px 14px}.act.added{border-left-color:#3f5a36}.act.done{border-left-color:#b08d4a}.act.not-recorded{border-left-color:var(--late)}.act.run{border-left-color:#4a2140}
 .box .soft{color:var(--meta)}
 .box b,.box summary{color:var(--title)}
 .box summary{padding:0}
@@ -159,12 +162,12 @@ function el(tag, props, ...kids) {
 }
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-async function unlock(pass) {
+async function unlock(pass, payload = PAYLOAD) {
   const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
-  const key = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: raw(PAYLOAD.salt), iterations: PAYLOAD.rounds},
+  const key = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: raw(payload.salt), iterations: payload.rounds},
     base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
-  const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: raw(PAYLOAD.iv)}, key, raw(PAYLOAD.data));
+  const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: raw(payload.iv)}, key, raw(payload.data));
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
@@ -499,27 +502,91 @@ function managerPage(data, m) {
     el("h2", {}, "Finished each day"), ...chart(numbered(data, m.chart))];
 }
 
+// The Activity page: what was added, finished, changed or tracked, and when. Newest first.
+function activityPage(data) {
+  const log = data.activity || [], list = el("div", {});
+  const search = el("input", {type: "search", placeholder: "Search activity", "aria-label": "Search activity"});
+  const who = el("select", {"aria-label": "Manager"}, el("option", {value: ""}, "All managers"), ...[...new Set(log.map(x => x.who))].sort().map(w => el("option", {value: w}, w)));
+  const kinds = [["", "All"], ["added", "Added"], ["done", "Done"], ["changed", "Changed"], ["tracked", "Tracked"], ["not recorded", "Not recorded"], ["run", "Runs"]];
+  let kind = "";
+  const buttons = kinds.map(([k, label]) => {
+    const b = el("button", {type: "button"}, label);
+    b.setAttribute("aria-pressed", String(k === ""));
+    b.onclick = () => { kind = k; buttons.forEach(x => x.setAttribute("aria-pressed", String(x === b))); draw(); };
+    return b;
+  });
+  function draw() {
+    const q = search.value.trim().toLowerCase();
+    const found = log.filter(x => (!kind || x.kind === kind) && (!who.value || x.who === who.value) && (!q || [x.who, x.text, x.source].join(" ").toLowerCase().includes(q)));
+    list.replaceChildren();
+    let day = "";
+    for (const x of found) {
+      if (x.day !== day) { day = x.day; list.append(el("h2", {}, day)); }
+      list.append(el("div", {className: "box act " + x.kind.replace(" ", "-")}, el("div", {className: "soft"}, `${x.time} \u00b7 ${x.who} \u00b7 ${x.kind[0].toUpperCase() + x.kind.slice(1)}`),
+        el("div", {}, x.text), x.source ? el("div", {className: "soft"}, "From " + x.source) : null));
+    }
+    if (!found.length) list.append(el("p", {className: "soft", style: "margin-top:32px"}, log.length ? "Nothing matches. Clear the search or choose All." : "Nothing yet. Changes show here from now on, with the time they happened."));
+  }
+  search.oninput = who.onchange = draw;
+  draw();
+  return [el("h1", {tabIndex: -1}, "Activity"), el("p", {className: "soft"}, `Updated ${data.updated}. Every task added, finished or changed, everything tracked, anything that couldn't be recorded, and each run, newest first. The ${log.length} latest are kept.`),
+    el("div", {className: "filters"}, search, ...buttons, who), list];
+}
+
 // Each manager has his own address, like #kitchen, so emails can link to it and the back button works.
-function show(data) {
+let board = null, routing = false;
+function show(data, moved = false) {
   const app = $("app");
+  board = data;
   function route(moved) {
-    const m = data.managers.find(x => "#" + x.key === location.hash);
+    const data = board;
+    const m = data.managers.find(x => "#" + x.key === location.hash), debug = location.hash === "#activity";
     const link = (key, name) => {
       const a = el("a", {href: "#" + key}, name);
-      if (key === (m ? m.key : "")) a.setAttribute("aria-current", "page");
+      if (key === (debug ? "activity" : m ? m.key : "")) a.setAttribute("aria-current", "page");
       return a;
     };
-    app.replaceChildren(el("nav", {"aria-label": "Managers"}, link("", "Everything"), ...data.managers.map(x => link(x.key, x.name))),
-      ...(m ? managerPage(data, m) : overview(data)).filter(Boolean));
-    dress(m ? m.style : data.style);
-    document.title = (m ? m.name : "Everything") + " - Task board";
+    const fresh = el("button", {type: "button", className: "refresh"}, "Refresh");
+    fresh.onclick = () => refresh(true);
+    app.replaceChildren(el("nav", {"aria-label": "Managers"}, link("", "Everything"), ...data.managers.map(x => link(x.key, x.name)), link("activity", "Activity"), fresh),
+      el("p", {id: "fresh", className: "soft", role: "status"}),
+      ...(debug ? activityPage(data) : m ? managerPage(data, m) : overview(data)).filter(Boolean));
+    dress(m && !debug ? m.style : data.style);
+    document.title = (debug ? "Activity" : m ? m.name : "Everything") + " - Task board";
     if (moved) { scrollTo(0, 0); app.querySelector("h1").focus(); }
   }
-  addEventListener("hashchange", () => route(true));
-  route(false);
+  if (!routing) addEventListener("hashchange", () => route(true));
+  routing = true;
+  route(moved);
   $("lock").hidden = true;
   app.hidden = false;
 }
+
+// Keeps an open board up to date: when you come back to it, every 15 minutes while it's showing, or with Refresh.
+// The new board is unlocked with the passphrase you typed, which is held in memory only while the page is open.
+let secret = "", latest = PAYLOAD;
+async function refresh(asked) {
+  const say = text => { const p = $("fresh"); if (p) p.textContent = text; };
+  if (location.protocol !== "https:" && location.hostname !== "localhost") { if (asked) location.reload(); return; }
+  try {
+    if (asked) say("Checking for a newer board\u2026");
+    const page = await (await fetch("./", {cache: "no-store"})).text();
+    const found = page.match(/const PAYLOAD = (\{.*?\});\r?\n/);
+    if (!found) throw new Error("no board");
+    const next = JSON.parse(found[1]);
+    if (next.data === latest.data) { if (asked) say(`You have the latest board, updated ${board.updated}.`); return; }
+    const data = next.mode === "open" ? next.data : await unlock(secret, next);
+    latest = next;
+    const y = scrollY;
+    show(data);
+    scrollTo(0, y);
+    say(`Updated to the latest board, from ${data.updated}.`);
+  } catch {
+    if (asked) say(navigator.onLine === false ? "You're offline, so this is the last board you saw." : "Couldn't get the latest board. Try again in a moment, or close and reopen the app.");
+  }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && board) refresh(false); });
+setInterval(() => { if (!document.hidden && board) refresh(false); }, 15 * 60 * 1000);
 
 if (PAYLOAD.mode === "open") show(PAYLOAD.data);
 else {
@@ -527,7 +594,7 @@ else {
   $("form").onsubmit = async e => {
     e.preventDefault();
     $("go").disabled = true; $("go").textContent = "Unlocking"; $("error").textContent = "";
-    try { show(await unlock($("pass").value)); }
+    try { const pass = $("pass").value; show(await unlock(pass)); secret = pass; $("pass").value = ""; }
     catch { $("error").textContent = "That passphrase didn't work. Check it and try again."; $("pass").select(); }
     $("go").disabled = false; $("go").textContent = "Unlock";
   };

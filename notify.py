@@ -1,6 +1,6 @@
-"""Short notes to a chat channel (a Mattermost or Slack incoming webhook), so you can see the runs happen.
+"""A short note to a chat channel (a Mattermost or Slack incoming webhook) each time the board is published.
 
-They only say what ran, when and how long it took, never anything from your tasks or emails. The webhook's
+It only says that and when, never anything from your tasks or emails. The webhook's
 address goes in config.toml under [notify], which stays on this PC: anyone who has it can post to that channel.
 Leave it empty to turn the notes off.
 """
@@ -29,7 +29,3 @@ def post(config, text):
         log.warning("Notify: the note couldn't be sent (%s)", type(problem).__name__)
         return False
 
-
-def minutes_since(start):
-    taken = round((datetime.now() - start).total_seconds() / 60)
-    return "under a minute" if taken < 1 else f"{taken} minute{'s' * (taken != 1)}"
